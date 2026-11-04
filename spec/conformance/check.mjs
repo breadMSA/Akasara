@@ -129,11 +129,13 @@ function checkTransports(cap, t1) {
   if (list.some((t) => typeof t === "string")) {
     return fail("R-4.4", "transport[] entries are bare strings; 0.1 requires {uri, encodings, max_sustained_kbps}");
   }
+  let complete = list.length > 0;
   for (const t of list) {
     for (const field of ["uri", "encodings", "max_sustained_kbps"]) {
-      if (t[field] === undefined) fail("R-4.4", `transport ${t.uri ?? "?"} missing ${field}`);
+      if (t[field] === undefined) { fail("R-4.4", `transport ${t.uri ?? "?"} missing ${field}`); complete = false; }
     }
   }
+  if (complete) pass("R-4.4", `${list.length} transport(s), each with uri, encodings and max_sustained_kbps`);
   if (!t1 || !t1.dim || !t1.stride_ms) return;
 
   const rate = 1000 / t1.stride_ms;
@@ -753,7 +755,7 @@ function checkRawTiers(cap) {
     }
     if (!profiles.includes(badge)) {
       fail("R-3.3", `tiers[] includes ${tier} but the ${badge} badge is not in profiles[]; the badge is how a host discovers it`);
-    }
+    } else pass("R-3.3", `${tier} declared as the ${badge} badge`);
     if (!block) {
       fail("R-3.3.1", `${badge} declared with no ${tier} block; an undescribed stream is a number of unknown scale`);
       continue;
