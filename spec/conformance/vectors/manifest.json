@@ -241,6 +241,362 @@
         "R-5.4"
       ],
       "single": true
+    },
+    {
+      "id": "bad-no-t1-tier",
+      "args": [
+        "bad-no-t1-tier.capability.json",
+        "good.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-3.1"
+      ],
+      "violates": [
+        "R-3.1"
+      ],
+      "single": true,
+      "generated": true,
+      "note": "tiers[] lists t0 only. The t1 block and the T1 frames are still there, so the descriptor is complete and the capture is fine; what fails is that the device does not declare the tier Core requires."
+    },
+    {
+      "id": "bad-t0-unregistered",
+      "args": [
+        "good.capability.json",
+        "bad-t0-unregistered.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-3.2.1"
+      ],
+      "violates": [
+        "R-3.2.1"
+      ],
+      "single": true,
+      "generated": true,
+      "note": "One T0 event carries code 9, which t0.events[] does not register, so its label is unresolvable."
+    },
+    {
+      "id": "bad-t2-unbadged",
+      "args": [
+        "bad-t2-unbadged.capability.json",
+        "good.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-3.3"
+      ],
+      "violates": [
+        "R-3.3"
+      ],
+      "single": true,
+      "generated": true,
+      "note": "tiers[] includes t2 and a complete t2 block, but profiles[] does not carry the ase.t2 badge a host discovers it by."
+    },
+    {
+      "id": "bad-t3-undescribed",
+      "args": [
+        "bad-t3-undescribed.capability.json",
+        "good.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-3.3.1"
+      ],
+      "violates": [
+        "R-3.3.1"
+      ],
+      "single": true,
+      "generated": true,
+      "note": "ase.t3 declared, t3.unit is a bare count, and lsb_per_unit is missing: the samples are numbers of unknown scale."
+    },
+    {
+      "id": "bad-no-t1-documentation",
+      "args": [
+        "bad-no-t1-documentation.capability.json",
+        "good.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-4.1"
+      ],
+      "violates": [
+        "R-4.1"
+      ],
+      "single": true,
+      "generated": true,
+      "note": "t1.documentation is missing, so the descriptor names a feature space nobody can look up."
+    },
+    {
+      "id": "bad-montage-string",
+      "args": [
+        "bad-montage-string.capability.json",
+        "good.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-4.2"
+      ],
+      "violates": [
+        "R-4.2"
+      ],
+      "single": true,
+      "generated": true,
+      "note": "signal.montage is a free string. Two devices described this way are not comparable from their descriptors."
+    },
+    {
+      "id": "bad-opaque-no-geometry",
+      "args": [
+        "bad-opaque-no-geometry.capability.json",
+        "good.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-4.2.1"
+      ],
+      "violates": [
+        "R-4.2.1"
+      ],
+      "single": true,
+      "generated": true,
+      "note": "ase.opaque.v1 with no geometry_id: not comparable even with another unit of the same model."
+    },
+    {
+      "id": "bad-clock-unix-epoch",
+      "args": [
+        "bad-clock-unix-epoch.capability.json",
+        "good.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-4.3"
+      ],
+      "violates": [
+        "R-4.3"
+      ],
+      "single": true,
+      "generated": true,
+      "note": "clock.mono_epoch is \"unix\"; R-4.3 allows boot or session only. The frames themselves keep small boot-relative values, so R-5.2 is not also tripped."
+    },
+    {
+      "id": "bad-transport-unsized",
+      "args": [
+        "bad-transport-unsized.capability.json",
+        "good.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-4.4"
+      ],
+      "violates": [
+        "R-4.4"
+      ],
+      "single": true,
+      "generated": true,
+      "note": "The BLE transport omits max_sustained_kbps. USB still carries the live rate, so R-7.2 holds; the declaration is incomplete."
+    },
+    {
+      "id": "bad-values-short",
+      "args": [
+        "good.capability.json",
+        "bad-values-short.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-5.1"
+      ],
+      "violates": [
+        "R-5.1"
+      ],
+      "single": true,
+      "generated": true,
+      "note": "One T1 frame carries 7 values against a declared dim of 8."
+    },
+    {
+      "id": "bad-latency-undocumented",
+      "args": [
+        "bad-latency-undocumented.capability.json",
+        "good.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-5.3"
+      ],
+      "violates": [
+        "R-5.3"
+      ],
+      "single": true,
+      "generated": true,
+      "note": "t1.latency_max_ms is missing: worst-case sensor-to-host latency is undocumented."
+    },
+    {
+      "id": "bad-seq-renumbered",
+      "args": [
+        "good.capability.json",
+        "bad-seq-renumbered.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-5.3"
+      ],
+      "violates": [
+        "R-5.3"
+      ],
+      "single": true,
+      "generated": true,
+      "note": "Two consecutive T1 frames in one session share a seq, which is renumbering. t_mono_ns still advances, and neither frame is cited by an event."
+    },
+    {
+      "id": "bad-layout-missing",
+      "args": [
+        "bad-layout-missing.capability.json",
+        "good.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-5.4.1"
+      ],
+      "violates": [
+        "R-5.4.1"
+      ],
+      "single": true,
+      "generated": true,
+      "note": "t1.layout is missing, so a consumer cannot tell channels-within-features from features-within-channels."
+    },
+    {
+      "id": "good-frozen",
+      "args": [
+        "good-frozen.capability.json",
+        "good-frozen.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 0,
+      "fails": [],
+      "violates": [],
+      "single": false,
+      "generated": true,
+      "note": "Counterpart to the two R-5.5.1 vectors: a frozen upstream adaptation declared in full, adapt_state constant within each session."
+    },
+    {
+      "id": "bad-frozen-unstated",
+      "args": [
+        "bad-frozen-unstated.capability.json",
+        "bad-frozen-unstated.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-5.5.1"
+      ],
+      "violates": [
+        "R-5.5.1"
+      ],
+      "single": true,
+      "generated": true,
+      "note": "adapt_scope frozen, non_adaptive_mode false, but adapt_fitted_on omitted: a frozen adaptation nobody can read about is an undeclared one."
+    },
+    {
+      "id": "bad-frozen-drifting",
+      "args": [
+        "bad-frozen-drifting.capability.json",
+        "bad-frozen-drifting.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-5.5.1"
+      ],
+      "violates": [
+        "R-5.5.1"
+      ],
+      "single": true,
+      "generated": true,
+      "note": "Declared frozen in full, but adapt_state changes inside session s-a."
+    },
+    {
+      "id": "bad-quality-range",
+      "args": [
+        "good.capability.json",
+        "bad-quality-range.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-5.6"
+      ],
+      "violates": [
+        "R-5.6"
+      ],
+      "single": true,
+      "generated": true,
+      "note": "One channel's quality is 1.2, outside 0..1."
+    },
+    {
+      "id": "bad-selftest-mismatch",
+      "args": [
+        "good.capability.json",
+        "good.frames.jsonl",
+        "bad-selftest-mismatch.selftest-output.json"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-5.7"
+      ],
+      "violates": [
+        "R-5.7"
+      ],
+      "single": true,
+      "generated": true,
+      "note": "The device's own self-test output differs from the expected vector its descriptor publishes by 1e-2 in one dimension, a hundred times the declared tolerance."
+    },
+    {
+      "id": "bad-rate-unreachable",
+      "args": [
+        "bad-rate-unreachable.capability.json",
+        "good.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-7.2"
+      ],
+      "violates": [
+        "R-7.2"
+      ],
+      "single": true,
+      "generated": true,
+      "note": "Both transports commit to 5 kbps. The live T1 rate is 20 Hz x dim 8, which needs ~10 kbps as ABF: no declared transport carries it."
+    },
+    {
+      "id": "bad-refit-window",
+      "args": [
+        "--compare",
+        "good.capability.json",
+        "bad-refit-window.after.capability.json"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-7.5.1"
+      ],
+      "violates": [
+        "R-7.5.1"
+      ],
+      "single": true,
+      "generated": true,
+      "note": "The honest update with previous_feature_space removed: the transform changed and was re-pinned, but the old space is not declared obtainable."
     }
   ]
 }

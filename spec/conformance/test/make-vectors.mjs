@@ -1,0 +1,230 @@
+#!/usr/bin/env node
+/**
+ * Writes the single-clause vectors: each one is good.* with exactly one
+ * mutation, chosen so that the suite reports that clause and nothing else.
+ *
+ * Usage:  node spec/conformance/test/make-vectors.mjs
+ *
+ * The mutation is the documentation. Each entry says what was changed and why
+ * that change violates the clause; test/vectors.test.mjs then holds the suite
+ * to failing exactly `violates`. Entries are merged into vectors/manifest.json
+ * by id, so hand-written vectors there are left alone.
+ */
+
+import { readFileSync, writeFileSync } from "node:fs";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const VECTORS = join(here, "..", "vectors");
+const read = (f) => readFileSync(join(VECTORS, f), "utf8");
+const lines = (f) => read(f).split("\n").filter((l) => l.trim()).map((l) => JSON.parse(l));
+
+const GOOD_CAP = JSON.parse(read("good.capability.json"));
+const GOOD_FRAMES = lines("good.frames.jsonl");
+const GOOD_SELFTEST = JSON.parse(read("good.selftest-output.json"));
+const ALIGN_CAP = JSON.parse(read("align.capability.json"));
+const ALIGN_FRAMES = lines("align.frames.jsonl");
+const HONEST_AFTER = JSON.parse(read("honest-update.after.capability.json"));
+
+const clone = (x) => structuredClone(x);
+const t1 = (frames) => frames.filter((f) => f.tier === "t1");
+const t0 = (frames) => frames.filter((f) => f.tier === "t0");
+
+/** A T1 frame index whose seq, and whose predecessor's seq, no event cites. */
+function uncitedIndex(frames) {
+  const cited = new Set(t0(frames).map((e) => `${e.session_id}#${e.t1_seq}`));
+  return frames.findIndex((f, i) => {
+    const p = frames[i - 1];
+    return i > 0 && f.tier === "t1" && p?.tier === "t1" && p.session_id === f.session_id &&
+      !cited.has(`${f.session_id}#${f.seq}`) && !cited.has(`${p.session_id}#${p.seq}`);
+  });
+}
+
+/**
+ * id: file stem. violates: the one clause. why: the sentence a reader needs.
+ * cap/frames/selftest: mutators over clones of the good artefacts; omitted means
+ * the good file is used unchanged. compare: a --compare pair instead.
+ */
+export const SINGLE = [
+  {
+    id: "bad-no-t1-tier", violates: "R-3.1",
+    why: "tiers[] lists t0 only. The t1 block and the T1 frames are still there, so the descriptor is complete and the capture is fine; what fails is that the device does not declare the tier Core requires.",
+    cap: (c) => { c.tiers = ["t0"]; },
+  },
+  {
+    id: "bad-t0-unregistered", violates: "R-3.2.1",
+    why: "One T0 event carries code 9, which t0.events[] does not register, so its label is unresolvable.",
+    frames: (fr) => { t0(fr)[0].code = 9; },
+  },
+  {
+    id: "bad-t2-unbadged", violates: "R-3.3",
+    why: "tiers[] includes t2 and a complete t2 block, but profiles[] does not carry the ase.t2 badge a host discovers it by.",
+    cap: (c) => {
+      c.tiers.push("t2");
+      c.t2 = { channels: 4, sample_rate_hz: 2000, unit: "uV", layout: "channel-major",
+               filters: [{ kind: "bandpass", hz_low: 20, hz_high: 450, order: 4 }] };
+    },
+  },
+  {
+    id: "bad-t3-undescribed", violates: "R-3.3.1",
+    why: "ase.t3 declared, t3.unit is a bare count, and lsb_per_unit is missing: the samples are numbers of unknown scale.",
+    cap: (c) => {
+      c.tiers.push("t3");
+      c.profiles = ["ase.t3"];
+      c.t3 = { channels: 4, sample_rate_hz: 2000, unit: "count", layout: "sample-major", adc_bits: 12 };
+    },
+  },
+  {
+    id: "bad-no-t1-documentation", violates: "R-4.1",
+    why: "t1.documentation is missing, so the descriptor names a feature space nobody can look up.",
+    cap: (c) => { delete c.t1.documentation; },
+  },
+  {
+    id: "bad-montage-string", violates: "R-4.2",
+    why: "signal.montage is a free string. Two devices described this way are not comparable from their descriptors.",
+    cap: (c) => { c.signal.montage = "4 electrodes around the right forearm"; },
+  },
+  {
+    id: "bad-opaque-no-geometry", violates: "R-4.2.1",
+    why: "ase.opaque.v1 with no geometry_id: not comparable even with another unit of the same model.",
+    cap: (c) => {
+      c.signal.montage = { system: "ase.opaque.v1", site: "wrist", side: "right",
+                           arrangement: "scattered", reference: "average" };
+    },
+  },
+  {
+    id: "bad-clock-unix-epoch", violates: "R-4.3",
+    why: "clock.mono_epoch is \"unix\"; R-4.3 allows boot or session only. The frames themselves keep small boot-relative values, so R-5.2 is not also tripped.",
+    cap: (c) => { c.clock.mono_epoch = "unix"; },
+  },
+  {
+    id: "bad-transport-unsized", violates: "R-4.4",
+    why: "The BLE transport omits max_sustained_kbps. USB still carries the live rate, so R-7.2 holds; the declaration is incomplete.",
+    cap: (c) => { delete c.transport.find((t) => t.uri.startsWith("ble")).max_sustained_kbps; },
+  },
+  {
+    id: "bad-values-short", violates: "R-5.1",
+    why: "One T1 frame carries 7 values against a declared dim of 8.",
+    frames: (fr) => { t1(fr)[3].values.pop(); },
+  },
+  {
+    id: "bad-latency-undocumented", violates: "R-5.3",
+    why: "t1.latency_max_ms is missing: worst-case sensor-to-host latency is undocumented.",
+    cap: (c) => { delete c.t1.latency_max_ms; },
+  },
+  {
+    id: "bad-seq-renumbered", violates: "R-5.3",
+    why: "Two consecutive T1 frames in one session share a seq, which is renumbering. t_mono_ns still advances, and neither frame is cited by an event.",
+    frames: (fr) => { const i = uncitedIndex(fr); fr[i].seq = fr[i - 1].seq; },
+  },
+  {
+    id: "bad-layout-missing", violates: "R-5.4.1",
+    why: "t1.layout is missing, so a consumer cannot tell channels-within-features from features-within-channels.",
+    cap: (c) => { delete c.t1.layout; },
+  },
+  {
+    id: "good-frozen", violates: null,
+    why: "Counterpart to the two R-5.5.1 vectors: a frozen upstream adaptation declared in full, adapt_state constant within each session.",
+    cap: (c) => frozen(c, true),
+    frames: (fr) => adaptState(fr, false),
+  },
+  {
+    id: "bad-frozen-unstated", violates: "R-5.5.1",
+    why: "adapt_scope frozen, non_adaptive_mode false, but adapt_fitted_on omitted: a frozen adaptation nobody can read about is an undeclared one.",
+    cap: (c) => frozen(c, false),
+    frames: (fr) => adaptState(fr, false),
+  },
+  {
+    id: "bad-frozen-drifting", violates: "R-5.5.1",
+    why: "Declared frozen in full, but adapt_state changes inside session s-a.",
+    cap: (c) => frozen(c, true),
+    frames: (fr) => adaptState(fr, true),
+  },
+  {
+    id: "bad-quality-range", violates: "R-5.6",
+    why: "One channel's quality is 1.2, outside 0..1.",
+    frames: (fr) => { t1(fr)[2].quality[1] = 1.2; },
+  },
+  {
+    id: "bad-selftest-mismatch", violates: "R-5.7",
+    why: "The device's own self-test output differs from the expected vector its descriptor publishes by 1e-2 in one dimension, a hundred times the declared tolerance.",
+    selftest: (v) => { v[0] = Number((v[0] + 0.01).toFixed(6)); },
+  },
+  {
+    id: "bad-rate-unreachable", violates: "R-7.2",
+    why: "Both transports commit to 5 kbps. The live T1 rate is 20 Hz x dim 8, which needs ~10 kbps as ABF: no declared transport carries it.",
+    cap: (c) => { for (const t of c.transport) t.max_sustained_kbps = 5; },
+  },
+  {
+    id: "bad-refit-window", violates: "R-7.5.1",
+    why: "The honest update with previous_feature_space removed: the transform changed and was re-pinned, but the old space is not declared obtainable.",
+    compare: (after) => { delete after.previous_feature_space; },
+  },
+];
+
+function frozen(c, stated) {
+  Object.assign(c.t1, { adaptive: true, non_adaptive_mode: false, adapt_scope: "frozen" });
+  if (stated) c.t1.adapt_fitted_on = "per-user z-scoring fitted once on the enrollment session, upstream of export";
+}
+
+function adaptState(frames, drift) {
+  let n = 0;
+  for (const f of t1(frames)) {
+    f.adapt_state = `fit-${f.session_id}`;
+    if (drift && f.session_id === "s-a" && n++ > 5) f.adapt_state = `fit-${f.session_id}-b`;
+  }
+}
+
+function jsonl(frames) {
+  return frames.map((f) => JSON.stringify(f)).join("\n") + "\n";
+}
+
+function build() {
+  const entries = [];
+  for (const v of SINGLE) {
+    const files = {};
+    let args;
+    if (v.compare) {
+      const after = clone(HONEST_AFTER);
+      v.compare(after);
+      files[`${v.id}.after.capability.json`] = JSON.stringify(after, null, 2) + "\n";
+      args = ["--compare", "good.capability.json", `${v.id}.after.capability.json`];
+    } else {
+      let capFile = "good.capability.json", framesFile = "good.frames.jsonl";
+      let stFile = "good.selftest-output.json";
+      if (v.cap) {
+        const c = clone(GOOD_CAP); v.cap(c);
+        capFile = `${v.id}.capability.json`;
+        files[capFile] = JSON.stringify(c, null, 2) + "\n";
+      }
+      if (v.frames) {
+        const fr = clone(GOOD_FRAMES); v.frames(fr);
+        framesFile = `${v.id}.frames.jsonl`;
+        files[framesFile] = jsonl(fr);
+      }
+      if (v.selftest) {
+        const st = clone(GOOD_SELFTEST); v.selftest(st);
+        stFile = `${v.id}.selftest-output.json`;
+        files[stFile] = JSON.stringify(st) + "\n";
+      }
+      args = [capFile, framesFile, stFile];
+    }
+    for (const [name, body] of Object.entries(files)) writeFileSync(join(VECTORS, name), body);
+    const bad = v.violates !== null;
+    entries.push({
+      id: v.id, args, exit: bad ? 1 : 0,
+      fails: bad ? [v.violates] : [], violates: bad ? [v.violates] : [],
+      single: bad, generated: true, note: v.why,
+    });
+  }
+  return entries;
+}
+
+const path = join(VECTORS, "manifest.json");
+const manifest = JSON.parse(readFileSync(path, "utf8"));
+const built = build();
+const ids = new Set(built.map((e) => e.id));
+manifest.vectors = [...manifest.vectors.filter((e) => !ids.has(e.id)), ...built];
+writeFileSync(path, JSON.stringify(manifest, null, 2) + "\n");
+console.log(`wrote ${built.length} vectors; manifest now has ${manifest.vectors.length} entries`);
