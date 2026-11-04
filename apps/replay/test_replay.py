@@ -160,7 +160,26 @@ def ws_client(port, timeout=5.0):
     while b"\r\n\r\n" not in buf:
         buf += s.recv(4096)
     assert b"101" in buf.split(b"\r\n")[0], buf[:80]
-    return s
+    # The server sends the capability the moment the handshake completes, so
+    # the read that finished the headers may already hold the first frame.
+    # Dropping those bytes made 10.3 see a T1 frame first, and 10.4 desync.
+    return _Prefixed(s, buf.split(b"\r\n\r\n", 1)[1])
+
+
+class _Prefixed:
+    """A socket that replays bytes already read past the HTTP headers."""
+
+    def __init__(self, sock, pending):
+        self._sock, self._pending = sock, pending
+
+    def recv(self, k):
+        if self._pending:
+            out, self._pending = self._pending[:k], self._pending[k:]
+            return out
+        return self._sock.recv(k)
+
+    def __getattr__(self, name):
+        return getattr(self._sock, name)
 
 
 def ws_send(sock, obj):
@@ -191,7 +210,7 @@ def ws_recv(sock):
     return json.loads(exact(n).decode("utf-8"))
 
 
-def with_server(capture_dir, fn, port=8799):
+def with_server(capture_dir, fn, port=8799, rate_limited=False):
     cap = serve.Capture(capture_dir)
     srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
@@ -202,7 +221,7 @@ def with_server(capture_dir, fn, port=8799):
         conn, _ = srv.accept()
         try:
             if serve.handshake(conn):
-                serve.serve_client(conn, cap, rate_limited=False)
+                serve.serve_client(conn, cap, rate_limited=rate_limited)
         except (ConnectionError, OSError):
             pass
         finally:
@@ -268,7 +287,9 @@ def _():
                 assert isinstance(seen["t_mono_ns"], int) and seen["t_mono_ns"] > 0
             finally:
                 s.close()
-        with_server(d, body)
+        # Paced: unpaced, the server sends its few frames and closes before the
+        # time_echo reply can go out, and the test fails on a reset instead.
+        with_server(d, body, rate_limited=True)
 
 
 @test("a control command the replay cannot honour is refused with a reason")
