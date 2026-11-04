@@ -72,3 +72,21 @@ test("a vector marked single-clause breaks that clause and only that clause", ()
     assert.deepEqual(v.fails, v.violates, `${v.id}: expected failures differ from what it was built to break`);
   }
 });
+
+test("every ICS row the suite decides, wholly or in part, has a vector that fails it alone", () => {
+  const suiteRows = icsRows().filter((r) => r.checkedBy.startsWith("suite"));
+  assert.ok(suiteRows.length > 0, "no suite rows parsed out of ICS.md");
+  const missing = suiteRows
+    // R-11.1 is the verdict itself ("the reference suite passes"): it has no
+    // check of its own, so no vector can fail it alone. Every bad vector's
+    // exit code is its red vector, asserted below.
+    .filter((r) => r.id !== "R-11.1")
+    .filter((r) => !manifest.vectors.some((v) => v.fails.length === 1 && v.fails[0] === r.id));
+  assert.deepEqual(missing.map((r) => r.id), [], "suite rows with no single-clause red vector");
+});
+
+test("R-11.1: every vector with a failing clause exits 1, and only those", () => {
+  for (const v of manifest.vectors) {
+    assert.equal(v.exit, v.fails.length ? 1 : 0, `${v.id}: exit code and failing set disagree`);
+  }
+});
