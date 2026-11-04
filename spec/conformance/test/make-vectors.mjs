@@ -58,6 +58,12 @@ export const SINGLE = [
     frames: (fr) => { t0(fr)[0].code = 9; },
   },
   {
+    id: "bad-t0-saturated", violates: "R-3.2.1",
+    why: "The descriptor says the recogniser has no posterior (t0.confidence false) and every event still reports confidence 1.0. Before this vector the suite only warned.",
+    cap: (c) => { c.t0.confidence = false; },
+    frames: (fr) => { for (const e of t0(fr)) e.confidence = 1; },
+  },
+  {
     id: "bad-t0-no-duration", violates: "R-3.2.2",
     why: "A derived T0 event cites its frame correctly but carries no duration_ms. Before this vector the suite never looked at duration_ms, so the capture passed.",
     frames: (fr) => { delete t0(fr)[1].duration_ms; },

@@ -281,6 +281,24 @@
       "note": "One T0 event carries code 9, which t0.events[] does not register, so its label is unresolvable."
     },
     {
+      "id": "bad-t0-saturated",
+      "args": [
+        "bad-t0-saturated.capability.json",
+        "bad-t0-saturated.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-3.2.1"
+      ],
+      "violates": [
+        "R-3.2.1"
+      ],
+      "single": true,
+      "generated": true,
+      "note": "The descriptor says the recogniser has no posterior (t0.confidence false) and every event still reports confidence 1.0. Before this vector the suite only warned."
+    },
+    {
       "id": "bad-t0-no-duration",
       "args": [
         "good.capability.json",

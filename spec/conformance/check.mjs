@@ -644,8 +644,16 @@ function checkEvents(cap, allFrames) {
   if (t0.confidence !== false && events.some((e) => e.confidence === undefined)) {
     fail("R-3.2.1", "t0.confidence is not declared false, but events omit confidence");
   }
-  if (t0.confidence === false && events.some((e) => e.confidence === 1)) {
-    warn("R-3.2.1", "t0.confidence is false yet events carry confidence 1.0 — a recogniser with no posterior must omit the field, not saturate it");
+  // R-3.2.1: "A device that does not produce one MUST omit the field rather
+  // than emit 1.0." This was a warning, so the sentence could not fail. Any
+  // value is reported, not only 1.0: the descriptor says there is no posterior,
+  // so whatever number is there is not the recogniser's own.
+  if (t0.confidence === false) {
+    const carried = events.filter((e) => e.confidence !== undefined);
+    if (carried.length) {
+      const sat = carried.filter((e) => e.confidence === 1).length;
+      fail("R-3.2.1", `t0.confidence is false yet ${carried.length} event(s) carry confidence${sat ? ` (${sat} at exactly 1.0)` : ""} — a recogniser with no posterior must omit the field`);
+    }
   }
   seqOk ? pass("R-3.2.1", `T0 seq strictly increasing per session (${gaps} visible gap(s))`)
         : fail("R-3.2.1", "T0 seq repeats or decreases within a session");
