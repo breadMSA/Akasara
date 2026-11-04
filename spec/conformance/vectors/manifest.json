@@ -1,0 +1,246 @@
+{
+  "about": "Expected suite outcome for every vector. `args` are passed to check.mjs relative to this directory. `fails` is the EXACT set of clause ids the suite must report as FAIL: an extra or a missing id fails test/vectors.test.mjs. `violates` is what the vector was built to break; for a single-clause vector it equals `fails`. `pairs_with_good` marks a bad file that is only meaningful against a good descriptor or capture. Regenerate the single-clause vectors with test/make-vectors.mjs.",
+  "vectors": [
+    {
+      "id": "good",
+      "args": [
+        "good.capability.json",
+        "good.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 0,
+      "fails": [],
+      "violates": []
+    },
+    {
+      "id": "good-sessions",
+      "args": [
+        "good-sessions.capability.json",
+        "good-sessions.frames.jsonl"
+      ],
+      "exit": 0,
+      "fails": [],
+      "violates": []
+    },
+    {
+      "id": "align",
+      "args": [
+        "align.capability.json",
+        "align.frames.jsonl"
+      ],
+      "exit": 0,
+      "fails": [],
+      "violates": []
+    },
+    {
+      "id": "honest-update",
+      "args": [
+        "--compare",
+        "good.capability.json",
+        "honest-update.after.capability.json"
+      ],
+      "exit": 0,
+      "fails": [],
+      "violates": []
+    },
+    {
+      "id": "bad-margin-task",
+      "args": [
+        "bad-margin-task.capability.json",
+        "good.frames.jsonl"
+      ],
+      "exit": 0,
+      "fails": [],
+      "violates": [],
+      "note": "Passes on purpose: R-11.5.3 is stated in full, at the wrong operating point and on a selected cue set. Both are warnings, because the clause asks for the setup to be stated, not for it to be the product's."
+    },
+    {
+      "id": "bad-clock-backwards",
+      "args": [
+        "good-sessions.capability.json",
+        "bad-clock-backwards.frames.jsonl"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-5.2"
+      ],
+      "violates": [
+        "R-5.2"
+      ],
+      "single": true
+    },
+    {
+      "id": "bad-clock-quality",
+      "args": [
+        "good.capability.json",
+        "bad-clock-quality.frames.jsonl"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-5.1",
+        "R-5.6"
+      ],
+      "violates": [
+        "R-5.1",
+        "R-5.6"
+      ]
+    },
+    {
+      "id": "bad-t0only",
+      "args": [
+        "bad-t0only.capability.json",
+        "bad-t0only.frames.jsonl"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-3.1",
+        "R-3.2.1",
+        "R-3.2.2",
+        "R-4.1",
+        "R-5.1",
+        "R-5.7",
+        "R-7.1",
+        "R-7.3",
+        "R-7.4"
+      ],
+      "violates": [
+        "R-3.1",
+        "R-7.1",
+        "R-7.3",
+        "R-7.4"
+      ]
+    },
+    {
+      "id": "bad-unpinned",
+      "args": [
+        "good.capability.json",
+        "bad-unpinned.frames.jsonl"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-5.2",
+        "R-5.3",
+        "R-5.4"
+      ],
+      "violates": [
+        "R-5.4"
+      ]
+    },
+    {
+      "id": "bad-t0-dangling",
+      "args": [
+        "good.capability.json",
+        "bad-t0-dangling.frames.jsonl"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-3.2.2"
+      ],
+      "violates": [
+        "R-3.2.2"
+      ],
+      "single": true
+    },
+    {
+      "id": "bad-t0-uncited",
+      "args": [
+        "good.capability.json",
+        "bad-t0-uncited.frames.jsonl"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-3.2.2"
+      ],
+      "violates": [
+        "R-3.2.2"
+      ],
+      "single": true
+    },
+    {
+      "id": "bad-bandwidth",
+      "args": [
+        "bad-bandwidth.capability.json",
+        "good.frames.jsonl"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-5.1",
+        "R-5.4",
+        "R-5.6",
+        "R-7.2"
+      ],
+      "violates": [
+        "R-7.2"
+      ],
+      "note": "No capture ships for this descriptor, so it is run against good.frames.jsonl; the dim, quality-length and feature-space failures come from that pairing, not from the descriptor's own defect."
+    },
+    {
+      "id": "bad-margin",
+      "args": [
+        "bad-margin.capability.json",
+        "good.frames.jsonl"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-11.5",
+        "R-11.5.1",
+        "R-11.5.2",
+        "R-11.5.3"
+      ],
+      "violates": [
+        "R-11.5",
+        "R-11.5.1",
+        "R-11.5.2",
+        "R-11.5.3"
+      ]
+    },
+    {
+      "id": "bad-margin-pipeline",
+      "args": [
+        "bad-margin-pipeline.capability.json",
+        "good.frames.jsonl"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-11.5.2"
+      ],
+      "violates": [
+        "R-11.5.2"
+      ],
+      "single": true
+    },
+    {
+      "id": "bad-opaque-margin",
+      "args": [
+        "bad-opaque-margin.capability.json",
+        "bad-opaque-margin.frames.jsonl"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-5.4.1",
+        "R-11.5.1",
+        "R-11.5.2",
+        "R-11.5.3"
+      ],
+      "violates": [
+        "R-5.4.1"
+      ]
+    },
+    {
+      "id": "silent-update",
+      "args": [
+        "--compare",
+        "good.capability.json",
+        "silent-update.after.capability.json"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-5.4"
+      ],
+      "violates": [
+        "R-5.4"
+      ],
+      "single": true
+    }
+  ]
+}
