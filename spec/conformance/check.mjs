@@ -599,7 +599,7 @@ function checkEvents(cap, allFrames) {
   const spaces = new Set();
   const bySession = new Map();
   let unregistered = 0, confBad = 0, seqOk = true, gaps = 0;
-  let derivMissing = 0, derivDangling = 0, derivLate = 0, derivClaimed = 0;
+  let derivMissing = 0, derivDangling = 0, derivLate = 0, derivClaimed = 0, derivNoDuration = 0;
   let wallMissing = false, wallInvented = false;
   const hasRtc = cap.clock?.rtc;
 
@@ -623,6 +623,10 @@ function checkEvents(cap, allFrames) {
 
     // R-3.2.2
     if (t0.derived_from_t1 === true) {
+      // R-3.2.2 asks for duration_ms alongside t1_seq: the span the decision
+      // covers, 0 for an instantaneous event. Counted apart from t1_seq so an
+      // event missing both is reported for both.
+      if (!(Number.isFinite(e.duration_ms) && e.duration_ms >= 0)) derivNoDuration++;
       if (e.t1_seq === undefined) { derivMissing++; return; }
       derivClaimed++;
       const src = t1Seqs.get(`${e.session_id}#${e.t1_seq}`);
@@ -659,6 +663,9 @@ function checkEvents(cap, allFrames) {
       fail("R-3.2.2", `${derivLate} event(s) cite a T1 frame whose window ends AFTER the event fired — the recogniser cannot have consumed it`);
     } else {
       pass("R-3.2.2", `all ${derivClaimed} event(s) cite a T1 frame present in this capture and ending at or before the event`);
+    }
+    if (derivNoDuration) {
+      fail("R-3.2.2", `${derivNoDuration} derived event(s) carry no duration_ms (or a negative one); the span the decision covers is part of its evidence`);
     }
   } else if (derivClaimed > 0) {
     fail("R-3.2.2", `t0.derived_from_t1 is not true, yet ${derivClaimed} event(s) carry t1_seq — a derivation is implied that the descriptor denies`);

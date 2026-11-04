@@ -58,6 +58,11 @@ export const SINGLE = [
     frames: (fr) => { t0(fr)[0].code = 9; },
   },
   {
+    id: "bad-t0-no-duration", violates: "R-3.2.2",
+    why: "A derived T0 event cites its frame correctly but carries no duration_ms. Before this vector the suite never looked at duration_ms, so the capture passed.",
+    frames: (fr) => { delete t0(fr)[1].duration_ms; },
+  },
+  {
     id: "bad-t2-unbadged", violates: "R-3.3",
     why: "tiers[] includes t2 and a complete t2 block, but profiles[] does not carry the ase.t2 badge a host discovers it by.",
     cap: (c) => {
