@@ -1,0 +1,183 @@
+{
+  "about": "What check.mjs reported for each implementation on the run that wrote this file. Written by test/run-implementations.mjs; read by test/coverage.mjs.",
+  "date": "2026-11-04",
+  "node": "v22.23.4",
+  "runs": [
+    {
+      "name": "gate (simulated IMU, T1, bridge declared)",
+      "ran": true,
+      "source": "synthetic: ase.selftest.v1 input through t1Transform",
+      "exit": 0,
+      "verdict": "CONFORMANT — 20 pass, 0 fail, 3 warn",
+      "pass": [
+        "R-3.1",
+        "R-4.1",
+        "R-4.2.1",
+        "R-4.3",
+        "R-4.4",
+        "R-5.1",
+        "R-5.2",
+        "R-5.3",
+        "R-5.4",
+        "R-5.4.1",
+        "R-5.6",
+        "R-5.7",
+        "R-6.1",
+        "R-6.2",
+        "R-7.1",
+        "R-7.2",
+        "R-7.3",
+        "R-7.4"
+      ],
+      "fail": [],
+      "warn": [
+        "R-3.2",
+        "R-4.2",
+        "R-4.3"
+      ]
+    },
+    {
+      "name": "gate (simulated IMU, T1+T0, bridge declared)",
+      "ran": true,
+      "source": "synthetic still/move/still trace through recognise()",
+      "exit": 0,
+      "verdict": "CONFORMANT — 25 pass, 0 fail, 2 warn",
+      "pass": [
+        "R-3.1",
+        "R-3.2",
+        "R-3.2.1",
+        "R-3.2.2",
+        "R-4.1",
+        "R-4.2.1",
+        "R-4.3",
+        "R-4.4",
+        "R-5.1",
+        "R-5.2",
+        "R-5.3",
+        "R-5.4",
+        "R-5.4.1",
+        "R-5.6",
+        "R-5.7",
+        "R-6.1",
+        "R-6.2",
+        "R-7.1",
+        "R-7.2",
+        "R-7.3",
+        "R-7.4"
+      ],
+      "fail": [],
+      "warn": [
+        "R-4.2",
+        "R-4.3"
+      ]
+    },
+    {
+      "name": "brainflow (SYNTHETIC_BOARD, eeg)",
+      "ran": true,
+      "source": "BrainFlow synthetic board, no hardware",
+      "exit": 0,
+      "verdict": "CONFORMANT — 22 pass, 0 fail, 1 warn",
+      "pass": [
+        "R-3.1",
+        "R-3.3",
+        "R-3.3.1",
+        "R-4.1",
+        "R-4.2",
+        "R-4.3",
+        "R-4.4",
+        "R-5.1",
+        "R-5.2",
+        "R-5.3",
+        "R-5.4",
+        "R-5.4.1",
+        "R-5.6",
+        "R-5.7",
+        "R-6.1",
+        "R-6.2",
+        "R-7.1",
+        "R-7.2",
+        "R-7.3",
+        "R-7.4"
+      ],
+      "fail": [],
+      "warn": [
+        "R-4.3"
+      ]
+    },
+    {
+      "name": "brainflow (SYNTHETIC_BOARD, semg)",
+      "ran": true,
+      "source": "BrainFlow synthetic board, no hardware",
+      "exit": 0,
+      "verdict": "CONFORMANT — 22 pass, 0 fail, 2 warn",
+      "pass": [
+        "R-3.1",
+        "R-3.3",
+        "R-3.3.1",
+        "R-4.1",
+        "R-4.2.1",
+        "R-4.3",
+        "R-4.4",
+        "R-5.1",
+        "R-5.2",
+        "R-5.3",
+        "R-5.4",
+        "R-5.4.1",
+        "R-5.6",
+        "R-5.7",
+        "R-6.1",
+        "R-6.2",
+        "R-7.1",
+        "R-7.2",
+        "R-7.3",
+        "R-7.4"
+      ],
+      "fail": [],
+      "warn": [
+        "R-4.2",
+        "R-4.3"
+      ]
+    },
+    {
+      "name": "replay (pdeeg sub-G01S01)",
+      "ran": true,
+      "source": "ds007822 (OpenNeuro), real EEG",
+      "exit": 0,
+      "verdict": "CONFORMANT — 23 pass, 0 fail, 0 warn",
+      "pass": [
+        "R-3.1",
+        "R-3.3",
+        "R-3.3.1",
+        "R-4.1",
+        "R-4.2",
+        "R-4.3",
+        "R-4.4",
+        "R-5.1",
+        "R-5.2",
+        "R-5.3",
+        "R-5.4",
+        "R-5.4.1",
+        "R-5.6",
+        "R-5.7",
+        "R-6.1",
+        "R-6.2",
+        "R-7.1",
+        "R-7.2",
+        "R-7.3",
+        "R-7.4"
+      ],
+      "fail": [],
+      "warn": []
+    },
+    {
+      "name": "replay db5",
+      "ran": false,
+      "reason": "no --db5-root given; dataset not available to this run"
+    },
+    {
+      "name": "replay thingseeg2",
+      "ran": false,
+      "reason": "no --te2-root given; dataset not available to this run"
+    }
+  ]
+}
