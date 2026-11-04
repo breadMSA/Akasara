@@ -157,6 +157,11 @@ export const SINGLE = [
     cap: (c) => { for (const t of c.transport) t.max_sustained_kbps = 5; },
   },
   {
+    id: "bad-align-timing", violates: "akasara.align.v1", base: "align",
+    why: "The align vector with one anchor's stimulus-lock error at 25 ms, past the profile's 10 ms target. Not a clause: the profile's own requirement, reported under the profile id.",
+    frames: (fr) => { fr.find((f) => f.anchor).anchor.timing_err_ms = 25; },
+  },
+  {
     id: "bad-refit-window", violates: "R-7.5.1",
     why: "The honest update with previous_feature_space removed: the transform changed and was re-pinned, but the old space is not declared obtainable.",
     compare: (after) => { delete after.previous_feature_space; },
@@ -191,15 +196,17 @@ function build() {
       files[`${v.id}.after.capability.json`] = JSON.stringify(after, null, 2) + "\n";
       args = ["--compare", "good.capability.json", `${v.id}.after.capability.json`];
     } else {
-      let capFile = "good.capability.json", framesFile = "good.frames.jsonl";
-      let stFile = "good.selftest-output.json";
+      const align = v.base === "align";
+      let capFile = align ? "align.capability.json" : "good.capability.json";
+      let framesFile = align ? "align.frames.jsonl" : "good.frames.jsonl";
+      let stFile = align ? null : "good.selftest-output.json";
       if (v.cap) {
-        const c = clone(GOOD_CAP); v.cap(c);
+        const c = clone(align ? ALIGN_CAP : GOOD_CAP); v.cap(c);
         capFile = `${v.id}.capability.json`;
         files[capFile] = JSON.stringify(c, null, 2) + "\n";
       }
       if (v.frames) {
-        const fr = clone(GOOD_FRAMES); v.frames(fr);
+        const fr = clone(align ? ALIGN_FRAMES : GOOD_FRAMES); v.frames(fr);
         framesFile = `${v.id}.frames.jsonl`;
         files[framesFile] = jsonl(fr);
       }
@@ -208,7 +215,7 @@ function build() {
         stFile = `${v.id}.selftest-output.json`;
         files[stFile] = JSON.stringify(st) + "\n";
       }
-      args = [capFile, framesFile, stFile];
+      args = [capFile, framesFile, stFile].filter(Boolean);
     }
     for (const [name, body] of Object.entries(files)) writeFileSync(join(VECTORS, name), body);
     const bad = v.violates !== null;

@@ -730,16 +730,23 @@ function checkRawTiers(cap) {
 }
 
 // ---------------------------------------------------------------- profiles §8
+/**
+ * Reported under the profile's own id, not a clause number. ASE-0.1 has no
+ * clause "R-8": the only numbered requirement in §8 is R-8.1, which binds the
+ * editor (Core never conditioned on a profile licence) and is not what this
+ * checks. The 10 ms target comes from the §8 profile table.
+ */
+const ALIGN = "akasara.align.v1";
 function checkAlignProfile(cap, frames) {
-  if (!(cap.profiles ?? []).includes("akasara.align.v1")) return;
+  if (!(cap.profiles ?? []).includes(ALIGN)) return;
   const anchored = frames.filter((f) => f.anchor);
   if (anchored.length === 0) {
-    return fail("R-8", "profile akasara.align.v1 declared but no frame carries an anchor block");
+    return fail(ALIGN, "profile declared but no frame carries an anchor block");
   }
   const worst = Math.max(...anchored.map((f) => f.anchor.timing_err_ms ?? Infinity));
   worst <= 10
-    ? pass("R-8", `anchored frames within ${worst} ms stimulus-lock`)
-    : fail("R-8", `stimulus-lock error ${worst} ms exceeds the 10 ms profile target`);
+    ? pass(ALIGN, `anchored frames within ${worst} ms stimulus-lock`)
+    : fail(ALIGN, `stimulus-lock error ${worst} ms exceeds the 10 ms profile target`);
 }
 
 // ---------------------------------------------------------------- main

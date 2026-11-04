@@ -581,6 +581,23 @@
       "note": "Both transports commit to 5 kbps. The live T1 rate is 20 Hz x dim 8, which needs ~10 kbps as ABF: no declared transport carries it."
     },
     {
+      "id": "bad-align-timing",
+      "args": [
+        "align.capability.json",
+        "bad-align-timing.frames.jsonl"
+      ],
+      "exit": 1,
+      "fails": [
+        "akasara.align.v1"
+      ],
+      "violates": [
+        "akasara.align.v1"
+      ],
+      "single": true,
+      "generated": true,
+      "note": "The align vector with one anchor's stimulus-lock error at 25 ms, past the profile's 10 ms target. Not a clause: the profile's own requirement, reported under the profile id."
+    },
+    {
       "id": "bad-refit-window",
       "args": [
         "--compare",
