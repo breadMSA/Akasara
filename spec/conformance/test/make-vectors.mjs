@@ -87,6 +87,17 @@ export const SINGLE = [
     },
   },
   {
+    id: "good-raw-tiers", violates: null,
+    why: "Counterpart to the R-3.3 / R-3.3.1 vectors: T2 and T3 declared as badges and described in full, on a device with a USB transport.",
+    cap: (c) => {
+      c.tiers.push("t2", "t3");
+      c.profiles = ["ase.t2", "ase.t3"];
+      c.t2 = { channels: 4, sample_rate_hz: 2000, unit: "uV", layout: "channel-major",
+               filters: [{ kind: "notch", hz: 50 }, { kind: "bandpass", hz_low: 20, hz_high: 450, order: 4 }] };
+      c.t3 = { channels: 4, sample_rate_hz: 2000, unit: "count", layout: "sample-major", adc_bits: 12, lsb_per_unit: 1 };
+    },
+  },
+  {
     id: "bad-t3-undescribed", violates: "R-3.3.1",
     why: "ase.t3 declared, t3.unit is a bare count, and lsb_per_unit is missing: the samples are numbers of unknown scale.",
     cap: (c) => {
@@ -104,6 +115,14 @@ export const SINGLE = [
     id: "bad-montage-string", violates: "R-4.2",
     why: "signal.montage is a free string. Two devices described this way are not comparable from their descriptors.",
     cap: (c) => { c.signal.montage = "4 electrodes around the right forearm"; },
+  },
+  {
+    id: "good-opaque", violates: null,
+    why: "Counterpart to bad-opaque-no-geometry: ase.opaque.v1 with a geometry_id. Conformant, with the R-4.2 warning that it is not comparable across models.",
+    cap: (c) => {
+      c.signal.montage = { system: "ase.opaque.v1", site: "wrist", side: "right",
+                           arrangement: "scattered", reference: "average", geometry_id: "example.band2.rev-c" };
+    },
   },
   {
     id: "bad-opaque-no-geometry", violates: "R-4.2.1",
@@ -196,6 +215,52 @@ export const SINGLE = [
     id: "bad-rate-unreachable", violates: "R-7.2",
     why: "Both transports commit to 5 kbps. The live T1 rate is 20 Hz x dim 8, which needs ~10 kbps as ABF: no declared transport carries it.",
     cap: (c) => { for (const t of c.transport) t.max_sustained_kbps = 5; },
+  },
+  {
+    id: "bad-t0-undeclared", violates: "R-3.2",
+    why: "The capture carries T0 events but tiers[] lists t1 only: events the descriptor does not admit to.",
+    cap: (c) => { c.tiers = ["t1"]; },
+  },
+  {
+    id: "bad-adaptive-no-mode", violates: "R-5.5",
+    why: "Exported T1 is per-user adaptive, frames carry adapt_state, and no non-adaptive mode is offered or frozen scope declared.",
+    cap: (c) => { c.t1.adaptive = true; },
+    frames: (fr) => adaptState(fr, false),
+  },
+  {
+    id: "bad-requires-account", violates: "R-7.1",
+    why: "Declaration recorded, not verified (R-11.2): the descriptor says T1 export requires an account.",
+    cap: (c) => { c.requires_account = true; },
+  },
+  {
+    id: "bad-developer-gate", violates: "R-7.3",
+    why: "Declaration recorded, not verified (R-11.2): T1 access is gated behind an approved-developer programme.",
+    cap: (c) => { c.developer_gate = true; },
+  },
+  {
+    id: "bad-terms-silent", violates: "R-7.4",
+    why: "Declaration recorded, not verified (R-11.2): the terms block does not say whether cross-user processing is permitted.",
+    cap: (c) => { delete c.terms.cross_user_processing_permitted; },
+  },
+  {
+    id: "bad-margin-no-subjects", violates: "R-11.5",
+    why: "A cross-user margin with its subject count left out. The suite can check only that the margin is stated readably (R-11.2).",
+    cap: (c) => { delete c.t1.cross_user_margin.subjects; },
+  },
+  {
+    id: "bad-margin-no-donnings", violates: "R-11.5.1",
+    why: "A margin stating its enrollment in samples but not in distinct donning sessions.",
+    cap: (c) => { delete c.t1.cross_user_margin.enrollment_donnings; },
+  },
+  {
+    id: "bad-margin-no-cue-selection", violates: "R-11.5.3",
+    why: "A margin whose task omits how the cue set was chosen.",
+    cap: (c) => { delete c.t1.cross_user_margin.task_cue_selection; },
+  },
+  {
+    id: "bad-update-drops-transport", violates: "R-7.5",
+    why: "The honest update, except that it also removes the BLE transport. The suite cannot see whether a notice was shown at install; it can see what was removed (R-11.2).",
+    compare: (after) => { after.transport = after.transport.filter((t) => !t.uri.startsWith("ble")); },
   },
   {
     id: "bad-align-timing", violates: "akasara.align.v1", base: "align",

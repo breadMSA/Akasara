@@ -353,6 +353,20 @@
       "note": "tiers[] includes t2 and a complete t2 block, but profiles[] does not carry the ase.t2 badge a host discovers it by."
     },
     {
+      "id": "good-raw-tiers",
+      "args": [
+        "good-raw-tiers.capability.json",
+        "good.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 0,
+      "fails": [],
+      "violates": [],
+      "single": false,
+      "generated": true,
+      "note": "Counterpart to the R-3.3 / R-3.3.1 vectors: T2 and T3 declared as badges and described in full, on a device with a USB transport."
+    },
+    {
       "id": "bad-t3-undescribed",
       "args": [
         "bad-t3-undescribed.capability.json",
@@ -405,6 +419,20 @@
       "single": true,
       "generated": true,
       "note": "signal.montage is a free string. Two devices described this way are not comparable from their descriptors."
+    },
+    {
+      "id": "good-opaque",
+      "args": [
+        "good-opaque.capability.json",
+        "good.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 0,
+      "fails": [],
+      "violates": [],
+      "single": false,
+      "generated": true,
+      "note": "Counterpart to bad-opaque-no-geometry: ase.opaque.v1 with a geometry_id. Conformant, with the R-4.2 warning that it is not comparable across models."
     },
     {
       "id": "bad-opaque-no-geometry",
@@ -689,6 +717,168 @@
       "single": true,
       "generated": true,
       "note": "Both transports commit to 5 kbps. The live T1 rate is 20 Hz x dim 8, which needs ~10 kbps as ABF: no declared transport carries it."
+    },
+    {
+      "id": "bad-t0-undeclared",
+      "args": [
+        "bad-t0-undeclared.capability.json",
+        "good.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-3.2"
+      ],
+      "violates": [
+        "R-3.2"
+      ],
+      "single": true,
+      "generated": true,
+      "note": "The capture carries T0 events but tiers[] lists t1 only: events the descriptor does not admit to."
+    },
+    {
+      "id": "bad-adaptive-no-mode",
+      "args": [
+        "bad-adaptive-no-mode.capability.json",
+        "bad-adaptive-no-mode.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-5.5"
+      ],
+      "violates": [
+        "R-5.5"
+      ],
+      "single": true,
+      "generated": true,
+      "note": "Exported T1 is per-user adaptive, frames carry adapt_state, and no non-adaptive mode is offered or frozen scope declared."
+    },
+    {
+      "id": "bad-requires-account",
+      "args": [
+        "bad-requires-account.capability.json",
+        "good.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-7.1"
+      ],
+      "violates": [
+        "R-7.1"
+      ],
+      "single": true,
+      "generated": true,
+      "note": "Declaration recorded, not verified (R-11.2): the descriptor says T1 export requires an account."
+    },
+    {
+      "id": "bad-developer-gate",
+      "args": [
+        "bad-developer-gate.capability.json",
+        "good.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-7.3"
+      ],
+      "violates": [
+        "R-7.3"
+      ],
+      "single": true,
+      "generated": true,
+      "note": "Declaration recorded, not verified (R-11.2): T1 access is gated behind an approved-developer programme."
+    },
+    {
+      "id": "bad-terms-silent",
+      "args": [
+        "bad-terms-silent.capability.json",
+        "good.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-7.4"
+      ],
+      "violates": [
+        "R-7.4"
+      ],
+      "single": true,
+      "generated": true,
+      "note": "Declaration recorded, not verified (R-11.2): the terms block does not say whether cross-user processing is permitted."
+    },
+    {
+      "id": "bad-margin-no-subjects",
+      "args": [
+        "bad-margin-no-subjects.capability.json",
+        "good.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-11.5"
+      ],
+      "violates": [
+        "R-11.5"
+      ],
+      "single": true,
+      "generated": true,
+      "note": "A cross-user margin with its subject count left out. The suite can check only that the margin is stated readably (R-11.2)."
+    },
+    {
+      "id": "bad-margin-no-donnings",
+      "args": [
+        "bad-margin-no-donnings.capability.json",
+        "good.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-11.5.1"
+      ],
+      "violates": [
+        "R-11.5.1"
+      ],
+      "single": true,
+      "generated": true,
+      "note": "A margin stating its enrollment in samples but not in distinct donning sessions."
+    },
+    {
+      "id": "bad-margin-no-cue-selection",
+      "args": [
+        "bad-margin-no-cue-selection.capability.json",
+        "good.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-11.5.3"
+      ],
+      "violates": [
+        "R-11.5.3"
+      ],
+      "single": true,
+      "generated": true,
+      "note": "A margin whose task omits how the cue set was chosen."
+    },
+    {
+      "id": "bad-update-drops-transport",
+      "args": [
+        "--compare",
+        "good.capability.json",
+        "bad-update-drops-transport.after.capability.json"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-7.5"
+      ],
+      "violates": [
+        "R-7.5"
+      ],
+      "single": true,
+      "generated": true,
+      "note": "The honest update, except that it also removes the BLE transport. The suite cannot see whether a notice was shown at install; it can see what was removed (R-11.2)."
     },
     {
       "id": "bad-align-timing",
