@@ -157,6 +157,11 @@ export const SINGLE = [
     selftest: (v) => { v[0] = Number((v[0] + 0.01).toFixed(6)); },
   },
   {
+    id: "bad-no-don-count", violates: "R-6.2",
+    why: "don_count is absent from the descriptor. Before this vector the suite only warned, so R-6.2 had no way to turn red.",
+    cap: (c) => { delete c.don_count; },
+  },
+  {
     id: "bad-rate-unreachable", violates: "R-7.2",
     why: "Both transports commit to 5 kbps. The live T1 rate is 20 Hz x dim 8, which needs ~10 kbps as ABF: no declared transport carries it.",
     cap: (c) => { for (const t of c.transport) t.max_sustained_kbps = 5; },

@@ -99,6 +99,7 @@
         "R-4.1",
         "R-5.1",
         "R-5.7",
+        "R-6.2",
         "R-7.1",
         "R-7.3",
         "R-7.4"
@@ -108,7 +109,8 @@
         "R-7.1",
         "R-7.3",
         "R-7.4"
-      ]
+      ],
+      "changed": "R-6.2 added. This descriptor has no don_count. The suite never said so, not even as a warning: the check sat after an early return for captures with no T1 frames. It is now a failure checked on the descriptor (R-6.2 is a MUST). Exit code unchanged."
     },
     {
       "id": "bad-unpinned",
@@ -579,6 +581,24 @@
       "single": true,
       "generated": true,
       "note": "The device's own self-test output differs from the expected vector its descriptor publishes by 1e-2 in one dimension, a hundred times the declared tolerance."
+    },
+    {
+      "id": "bad-no-don-count",
+      "args": [
+        "bad-no-don-count.capability.json",
+        "good.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-6.2"
+      ],
+      "violates": [
+        "R-6.2"
+      ],
+      "single": true,
+      "generated": true,
+      "note": "don_count is absent from the descriptor. Before this vector the suite only warned, so R-6.2 had no way to turn red."
     },
     {
       "id": "bad-rate-unreachable",

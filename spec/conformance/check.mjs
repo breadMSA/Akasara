@@ -385,6 +385,15 @@ function checkCapability(cap) {
     }
   }
 
+  // R-6.2 is a MUST, and a property of the descriptor, so it is checked here
+  // rather than after the frames (which return early on a T1-less capture).
+  // It used to be a warning, which meant the clause had no way to fail.
+  if (cap.don_count === undefined) {
+    fail("R-6.2", "capability does not expose don_count; a host cannot see where donnings break");
+  } else if (!Number.isInteger(cap.don_count) || cap.don_count < 0) {
+    fail("R-6.2", `don_count ${JSON.stringify(cap.don_count)} is not a non-negative integer count`);
+  } else pass("R-6.2", `don_count exposed (${cap.don_count})`);
+
   checkTransports(cap, t1);
 
   // §7 — access, locality, rights. Checked for every device, including one that
@@ -517,7 +526,6 @@ function checkFrames(cap, allFrames, t1) {
   sessions.size > 0
     ? pass("R-6.1", `${sessions.size} session id(s) present`)
     : fail("R-6.1", "no session_id present");
-  if (cap.don_count === undefined) warn("R-6.2", "capability does not expose don_count");
 }
 
 // ---------------------------------------------------------------- §3 T0 events
