@@ -49,9 +49,11 @@ function loadFrames(path) {
 const SYSTEMS = ["ase.eeg.1020.v1", "ase.limb.v1", "ase.face.v1", "ase.opaque.v1"];
 const SIDES = ["left", "right", "midline", "bilateral", "n/a"];
 const ARRANGEMENTS = ["circumferential", "linear", "grid", "scattered", "single"];
+// axial_mm is deliberately not here: R-4.2.3 names it, so its absence is
+// reported under R-4.2.3 rather than folded into the generic R-4.2 check.
 const POS_KEYS = {
   "ase.eeg.1020.v1": ["label"],
-  "ase.limb.v1": ["angle_deg", "axial_mm"],
+  "ase.limb.v1": ["angle_deg"],
   "ase.face.v1": ["muscle"],
 };
 
@@ -96,7 +98,10 @@ function checkMontage(sig) {
   // R-4.2.3: axial placement is not permutation-like, so it must be real.
   if (m.system === "ase.limb.v1") {
     const axial = pos.map((p) => p.axial_mm);
-    if (axial.every((v) => v === axial[0]) && m.arrangement !== "circumferential") {
+    const undeclared = pos.filter((p) => !Number.isFinite(p.axial_mm));
+    if (undeclared.length) {
+      fail("R-4.2.3", `axial_mm missing or non-numeric on ch ${undeclared.map((p) => p.ch).join(", ")}; ase.limb.v1 requires it for every channel`);
+    } else if (axial.every((v) => v === axial[0]) && m.arrangement !== "circumferential") {
       warn("R-4.2.3", "every channel declares the same axial_mm on a non-circumferential array — check this is real and not a placeholder");
     } else {
       pass("R-4.2.3", `axial extent ${Math.min(...axial)}–${Math.max(...axial)} mm declared`);

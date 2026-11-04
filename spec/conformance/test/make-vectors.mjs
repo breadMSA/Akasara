@@ -94,6 +94,11 @@ export const SINGLE = [
     },
   },
   {
+    id: "bad-axial-missing", violates: "R-4.2.3",
+    why: "ch 2 of an ase.limb.v1 montage declares angle_deg but no axial_mm. Before this vector existed the suite reported the omission as R-4.2, so R-4.2.3 could only ever warn.",
+    cap: (c) => { delete c.signal.montage.positions[2].axial_mm; },
+  },
+  {
     id: "bad-clock-unix-epoch", violates: "R-4.3",
     why: "clock.mono_epoch is \"unix\"; R-4.3 allows boot or session only. The frames themselves keep small boot-relative values, so R-5.2 is not also tripped.",
     cap: (c) => { c.clock.mono_epoch = "unix"; },

@@ -369,6 +369,24 @@
       "note": "ase.opaque.v1 with no geometry_id: not comparable even with another unit of the same model."
     },
     {
+      "id": "bad-axial-missing",
+      "args": [
+        "bad-axial-missing.capability.json",
+        "good.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-4.2.3"
+      ],
+      "violates": [
+        "R-4.2.3"
+      ],
+      "single": true,
+      "generated": true,
+      "note": "ch 2 of an ase.limb.v1 montage declares angle_deg but no axial_mm. Before this vector existed the suite reported the omission as R-4.2, so R-4.2.3 could only ever warn."
+    },
+    {
       "id": "bad-clock-unix-epoch",
       "args": [
         "bad-clock-unix-epoch.capability.json",
