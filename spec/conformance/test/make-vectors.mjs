@@ -157,6 +157,17 @@ export const SINGLE = [
     selftest: (v) => { v[0] = Number((v[0] + 0.01).toFixed(6)); },
   },
   {
+    id: "bad-session-resumed", violates: "R-6.1",
+    why: "The capture runs session s-a, then s-b, then s-a again: s-a was continued across the re-don that started s-b. Each session's own seq and clock stay monotonic, and the T0 events are dropped so no citation moves.",
+    frames: (fr) => {
+      const keep = t1(fr);
+      const a = keep.filter((f) => f.session_id === "s-a");
+      const b = keep.filter((f) => f.session_id === "s-b");
+      const half = Math.floor(a.length / 2);
+      fr.splice(0, fr.length, ...a.slice(0, half), ...b, ...a.slice(half));
+    },
+  },
+  {
     id: "bad-no-don-count", violates: "R-6.2",
     why: "don_count is absent from the descriptor. Before this vector the suite only warned, so R-6.2 had no way to turn red.",
     cap: (c) => { delete c.don_count; },

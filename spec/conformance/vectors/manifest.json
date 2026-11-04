@@ -583,6 +583,24 @@
       "note": "The device's own self-test output differs from the expected vector its descriptor publishes by 1e-2 in one dimension, a hundred times the declared tolerance."
     },
     {
+      "id": "bad-session-resumed",
+      "args": [
+        "good.capability.json",
+        "bad-session-resumed.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-6.1"
+      ],
+      "violates": [
+        "R-6.1"
+      ],
+      "single": true,
+      "generated": true,
+      "note": "The capture runs session s-a, then s-b, then s-a again: s-a was continued across the re-don that started s-b. Each session's own seq and clock stay monotonic, and the T0 events are dropped so no citation moves."
+    },
+    {
       "id": "bad-no-don-count",
       "args": [
         "bad-no-don-count.capability.json",

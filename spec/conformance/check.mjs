@@ -523,9 +523,29 @@ function checkFrames(cap, allFrames, t1) {
     fail("R-5.4", `frames mix ${spaces.size} feature spaces (${[...spaces].join(", ")}) — an unpinned or silently updated transform`);
   }
 
-  sessions.size > 0
-    ? pass("R-6.1", `${sessions.size} session id(s) present`)
-    : fail("R-6.1", "no session_id present");
+  // R-6.1. "sessions.size > 0" could never be false once a T1 frame existed
+  // (a missing id is keyed as undefined), so the clause could not fail. What a
+  // capture can show: every frame names its session, and no session resumes
+  // after a different one has begun. A new session_id is issued at every don,
+  // re-seat and power cycle, so an id that recurs after another one was
+  // continued across exactly the removal the clause forbids.
+  const unnamed = frames.filter((f) => typeof f.session_id !== "string" || f.session_id === "").length;
+  const closed = new Set();
+  const resumed = new Set();
+  let current;
+  for (const f of frames) {
+    if (f.session_id === current) continue;
+    if (closed.has(f.session_id)) resumed.add(f.session_id);
+    if (current !== undefined) closed.add(current);
+    current = f.session_id;
+  }
+  if (unnamed) fail("R-6.1", `${unnamed} T1 frame(s) carry no usable session_id`);
+  if (resumed.size) {
+    fail("R-6.1", `session(s) ${[...resumed].join(", ")} resume after a different session began — a session id continued across a re-don`);
+  }
+  if (!unnamed && !resumed.size) {
+    pass("R-6.1", `${sessions.size} session id(s), each one contiguous run, none resumed`);
+  }
 }
 
 // ---------------------------------------------------------------- §3 T0 events
