@@ -14,7 +14,7 @@
 
 import { readFileSync } from "node:fs";
 import { compareSelftest } from "./selftest.mjs";
-import { frameBytes } from "./abf.mjs";
+import { frameBytes, encodeT0, decodeT0 } from "./abf.mjs";
 
 const results = [];
 const pass = (id, msg) => results.push({ ok: true, id, msg });
@@ -681,8 +681,53 @@ function checkEvents(cap, allFrames) {
     warn("R-3.2.2", "recogniser does not run on the exported feature space, so its decisions cannot be checked against the vectors — T0 here is a claim, not a measurement");
   }
 
+  checkEventEncoding(cap, events);
+
   if (!tiers.includes("t1")) return; // R-3.1 already failed
   pass("R-3.2", `T0 exported alongside T1, not instead of it (${events.length} event(s), ${allFrames.filter((f) => f.tier === "t1").length} frame(s))`);
+}
+
+/**
+ * R-9.5. The ICS lists this row as decided by the suite, but nothing on the
+ * check.mjs path reached it: only abf.mjs's own encoder refused the two
+ * illegal cases, and check.mjs never called the encoder. What the two
+ * artefacts can decide is whether every event in the capture has a conformant
+ * route off the device. An event the §9.5 payload cannot represent (no
+ * confidence, a t1_seq equal to the absent sentinel, a code past uint16) is
+ * conformant only as JSON; on a device whose every transport is ABF-only it
+ * has no conformant route at all. Representability is decided by the
+ * reference encoder itself, so this check and abf.mjs cannot disagree about it.
+ */
+function checkEventEncoding(cap, events) {
+  const transports = (cap.transport ?? []).filter((t) => typeof t === "object");
+  const encs = (t) => t.encodings ?? [];
+  if (!transports.some((t) => encs(t).includes("abf"))) return; // R-9.5 n/a
+  const json = transports.some((t) => encs(t).includes("json"));
+
+  const REQUIRED = ["t_mono_ns", "session_id", "seq", "event_space", "code"];
+  const refused = new Map();
+  let carried = 0;
+  for (const e of events) {
+    if (REQUIRED.some((f) => e[f] === undefined)) continue; // R-3.2.1 owns that
+    try {
+      decodeT0(encodeT0(e));
+    } catch (err) {
+      const why = String(err.message).replace(/^R-9\.5: /, "");
+      refused.set(why, (refused.get(why) ?? 0) + 1);
+      continue;
+    }
+    carried++;
+  }
+  const n = [...refused.values()].reduce((a, b) => a + b, 0);
+  const reasons = [...refused].map(([why, k]) => `${k} x ${why}`).join("; ");
+  if (n && !json) {
+    fail("R-9.5", `${n} event(s) cannot be carried in the §9.5 payload (${reasons}) and no declared transport carries JSON, so they have no conformant route off the device`);
+  }
+  if (!n || json) {
+    pass("R-9.5", n
+      ? `${carried} event(s) fit the §9.5 payload; ${n} cannot (${reasons}) and go as JSON, which a declared transport carries`
+      : `all ${carried} event(s) fit the §9.5 payload on the declared ABF transport(s)`);
+  }
 }
 
 // ---------------------------------------------------------------- §3 T2 / T3

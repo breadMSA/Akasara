@@ -69,6 +69,15 @@ export const SINGLE = [
     frames: (fr) => { delete t0(fr)[1].duration_ms; },
   },
   {
+    id: "bad-t0-abf-only", violates: "R-9.5",
+    why: "The recogniser has no posterior, so its events correctly omit confidence (R-3.2.1), and every declared transport is ABF-only. §9.5 has no absent representation for confidence, so these events have no conformant route off the device.",
+    cap: (c) => {
+      c.t0.confidence = false;
+      for (const t of c.transport) t.encodings = ["abf"];
+    },
+    frames: (fr) => { for (const e of t0(fr)) delete e.confidence; },
+  },
+  {
     id: "bad-t2-unbadged", violates: "R-3.3",
     why: "tiers[] includes t2 and a complete t2 block, but profiles[] does not carry the ase.t2 badge a host discovers it by.",
     cap: (c) => {

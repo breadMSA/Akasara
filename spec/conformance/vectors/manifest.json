@@ -317,6 +317,24 @@
       "note": "A derived T0 event cites its frame correctly but carries no duration_ms. Before this vector the suite never looked at duration_ms, so the capture passed."
     },
     {
+      "id": "bad-t0-abf-only",
+      "args": [
+        "bad-t0-abf-only.capability.json",
+        "bad-t0-abf-only.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-9.5"
+      ],
+      "violates": [
+        "R-9.5"
+      ],
+      "single": true,
+      "generated": true,
+      "note": "The recogniser has no posterior, so its events correctly omit confidence (R-3.2.1), and every declared transport is ABF-only. §9.5 has no absent representation for confidence, so these events have no conformant route off the device."
+    },
+    {
       "id": "bad-t2-unbadged",
       "args": [
         "bad-t2-unbadged.capability.json",
