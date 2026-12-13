@@ -17,6 +17,12 @@ citable paper:
 Source at [`paper/ase-tier-floor.md`](paper/ase-tier-floor.md). Cite the DOI
 rather than this repository where a citation is expected.
 
+The working draft of the next version, [`drafts/ASE-0.2.md`](drafts/ASE-0.2.md),
+is citable as:
+
+> Lin, X.-J. (2026). *ASE-0.2 — Akasara Signal Export (working draft).*
+> Zenodo. https://doi.org/10.5281/zenodo.25142626
+
 | File | What it is |
 | --- | --- |
 | [`ASE-0.1.md`](ASE-0.1.md) | The specification. |

@@ -1,6 +1,7 @@
 # ASE-0.2 — Akasara Signal Export
 
 **Status:** Working draft.
+**DOI:** https://doi.org/10.5281/zenodo.25142626
 **Editor:** breadMSA.
 **Applies to:** any body-signal input device — surface EMG bands, EEG headsets,
 eye/face trackers, implanted or future neural interfaces.
