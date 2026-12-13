@@ -378,6 +378,41 @@
       "note": "A producer label and a remote URL with localhost in its path are neither of them a local endpoint."
     },
     {
+      "id": "good-udp-loopback",
+      "args": [
+        "good-udp-loopback.capability.json",
+        "good.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 0,
+      "fails": [],
+      "violates": [],
+      "warns": [
+        "R-7.1"
+      ],
+      "single": false,
+      "generated": true,
+      "note": "A UDP socket on 127.0.0.1 is the loopback socket §7.1 allows. §10 defines no UDP binding, so R-7.1 warns."
+    },
+    {
+      "id": "bad-udp-lan",
+      "args": [
+        "bad-udp-lan.capability.json",
+        "good.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-7.1"
+      ],
+      "violates": [
+        "R-7.1"
+      ],
+      "single": true,
+      "generated": true,
+      "note": "A UDP socket on a LAN address leaves the host, so it is not a local transport."
+    },
+    {
       "id": "bad-cloud-capacity",
       "args": [
         "bad-cloud-capacity.capability.json",

@@ -197,10 +197,23 @@ function checkClock(cap) {
 function isLocalBinding(uri) {
   if (typeof uri !== "string") return false;
   if (/^(?:usb-cdc|(?:usb|usb-cdc|serial|ble):\/\/[^\s]+)$/i.test(uri)) return true;
+  if (isUdpLoopback(uri)) return true;
   try {
     const url = new URL(uri);
     return ["ws:", "wss:"].includes(url.protocol) &&
       (url.hostname === "localhost" || url.hostname === "[::1]" || /^127\.\d+\.\d+\.\d+$/.test(url.hostname));
+  } catch {
+    return false;
+  }
+}
+
+// §7.1 allows "a loopback socket" without naming the protocol, so a UDP socket
+// on 127.0.0.0/8 is local. §10 defines no UDP binding, which R-7.1 reports.
+function isUdpLoopback(uri) {
+  if (typeof uri !== "string") return false;
+  try {
+    const url = new URL(uri);
+    return url.protocol === "udp:" && /^127\.\d+\.\d+\.\d+$/.test(url.hostname);
   } catch {
     return false;
   }
@@ -557,6 +570,10 @@ function checkCapability(cap, records, t1Bytes) {
   });
   if (local) pass("R-7.1", "at least one local transport");
   else fail("R-7.1", "no local transport (USB / BLE / loopback) among transports");
+  for (const t of cap.transport ?? []) {
+    const uri = typeof t === "string" ? t : t.uri ?? "";
+    if (isUdpLoopback(uri)) warn("R-7.1", `${uri} is a UDP loopback socket, not a binding defined in §10`);
+  }
 
   if (cap.developer_gate === true) {
     fail("R-7.3", "T1 access gated behind an approved-developer programme; must be user-grantable");

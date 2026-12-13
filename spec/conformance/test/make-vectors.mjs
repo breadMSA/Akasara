@@ -90,6 +90,16 @@ export const SINGLE = [
     cap: c => { c.transport = ["loopback://producer", "ws://example.org/localhost"].map(uri => ({ uri, encodings: ["abf"], max_sustained_kbps: 100 })); },
   },
   {
+    id: "good-udp-loopback", violates: null, warns: ["R-7.1"],
+    why: "A UDP socket on 127.0.0.1 is the loopback socket §7.1 allows. §10 defines no UDP binding, so R-7.1 warns.",
+    cap: c => { c.transport = [{ uri: "udp://127.0.0.1:5000", encodings: ["abf"], max_sustained_kbps: 100 }]; },
+  },
+  {
+    id: "bad-udp-lan", violates: "R-7.1",
+    why: "A UDP socket on a LAN address leaves the host, so it is not a local transport.",
+    cap: c => { c.transport = [{ uri: "udp://10.0.0.5:5000", encodings: ["abf"], max_sustained_kbps: 100 }]; },
+  },
+  {
     id: "bad-cloud-capacity", violates: "R-7.2",
     why: "Only the cloud transport can sustain the live stream. There is a valid local binding with insufficient capacity.",
     cap: c => { c.transport[0].max_sustained_kbps = 1; c.transport[0].encodings = ["abf"]; c.transport[1].uri = "https://example.org"; },

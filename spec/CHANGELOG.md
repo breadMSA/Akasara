@@ -10,6 +10,11 @@ Requirement identifiers are never reused or renumbered.
 The R-7.8 family (R-7.8, R-7.8.1) is still a draft and is not part of 0.2;
 their numbers stay unassigned. R-9.4.1 belongs to §9 (ABF rounding) and is in 0.2.
 
+**Suite clarification, 2026-12-13.** R-7.1 names "a loopback socket" without a
+protocol, but the suite accepted only `ws://` on loopback. It now also treats
+`udp://127.x.x.x` as local, and warns that §10 defines no UDP binding. A UDP
+socket on any other address is still not local. The requirement is unchanged.
+
 ## 0.1 — 2026-07-27 (draft, unpublished)
 
 First draft. Not yet issued to any implementer, so the changes below are
