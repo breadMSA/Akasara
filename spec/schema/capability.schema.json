@@ -188,8 +188,8 @@
     },
     "clock": {
       "type": "object",
-      "required": ["rtc", "mono_epoch"],
-      "description": "R-4.3",
+      "required": ["rtc", "mono_epoch", "drift_ppm_max"],
+      "description": "R-4.3. ASE-0.1 requires the worst-case drift in ppm as a number; null is ASE-0.2 (schema/0.2/)",
       "properties": {
         "rtc": { "type": "boolean" },
         "mono_epoch": { "enum": ["boot", "session"] },

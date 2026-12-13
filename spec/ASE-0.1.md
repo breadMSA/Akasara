@@ -1,6 +1,13 @@
 # ASE-0.1 — Akasara Signal Export
 
-**Status:** Draft. **Date:** 2026-07-27. **Editor:** breadMSA.
+**Status:** Working copy — 0.1 as published, plus 0.2-draft material.
+**Date:** 2026-07-27; working copy 2026-08-22. **Editor:** breadMSA.
+**Not the citable 0.1.** The published, DOI-bearing ASE-0.1 is the public
+repository's `spec/ase-0.1`. Per §13.2 a requirement change increments the
+minor version, so R-9.4.1 and the `null` drift value in R-4.3
+below are **0.2-draft** and no device may be held to them as a condition of 0.1
+conformance. R-3.2.1's `confidence` wording was clarified as an erratum, with no
+change to what a device must do. Everything else in this file is 0.1 unchanged.
 **Applies to:** any body-signal input device — surface EMG bands, EEG headsets,
 eye/face trackers, implanted or future neural interfaces.
 **Licence:** spec text CC BY 4.0; reference code Apache-2.0; royalty-free patent
@@ -248,8 +255,9 @@ capitals.
 T1, never instead of it.
 
 **R-3.2.1 (T0 event object).** A T0 event MUST carry `t_mono_ns`, `session_id`,
-`seq`, `event_space`, `code`, and `confidence`. `t_wall_ms` MUST be present if
-and only if the device has an RTC. Schema: `schema/event.schema.json`.
+`seq`, `event_space`, and `code`, and MUST carry `confidence` if and only if the
+recogniser produces a posterior (see below). `t_wall_ms` MUST be present if and
+only if the device has an RTC. Schema: `schema/event.schema.json`.
 
 - `event_space` pins the recogniser exactly as `feature_space` pins the
   transform in R-5.4: **any change to the recogniser — including a model update
@@ -454,8 +462,12 @@ to make the question answerable.
 **R-4.3 (clock declaration).** The descriptor MUST carry a `clock` block stating
 whether the device has a real-time clock (`rtc`), the epoch of its monotonic
 clock (`mono_epoch`, `boot` or `session`), and the manufacturer's worst-case
-oscillator drift in ppm. Devices without an RTC are common and fully
-conformant; they simply MUST NOT invent a wall-clock value (see R-5.2).
+oscillator drift in ppm (`drift_ppm_max`). Devices without an RTC are common and
+fully conformant; they simply MUST NOT invent a wall-clock value (see R-5.2).
+*0.2-draft:* `drift_ppm_max` MUST be present, and MAY be `null` where no figure
+has been stated or measured; a consumer MUST then treat the drift as unbounded.
+A number nobody measured is worse than an explicit `null`, and an absent key
+cannot be told apart from an oversight.
 
 **R-4.4 (transport declaration).** Each entry in `transport[]` MUST state its
 URI, the encodings it carries (§9), and `max_sustained_kbps` — the throughput
@@ -887,6 +899,18 @@ this section will not agree byte-for-byte on the same frame. The difference is
 below the field's own resolution and can never change a decision, but byte
 equality is a thing implementers compare, and a specification that leaves it
 undefined has invented a bug for them to find.
+
+**R-9.4.1 (rounding of the other quantised fields, 0.2-draft).** The same bug
+exists one field over, and two reference codecs produced it. Therefore:
+`venc = 0x01` values MUST be converted to IEEE 754 binary16 by rounding the
+value to nearest, **ties to even**, in a single step from the value the device
+holds (rounding first to binary32 and then to binary16 is a double rounding and
+can round a value below a tie upward); the `venc = 0x02` integers MUST be
+`values[i] / scale` rounded to nearest, **ties away from zero**, then clamped
+to −32768..32767; and the T0 `duration_ms` of R-9.5 MUST be rounded to nearest,
+ties away from zero. binary16 keeps the IEEE default because every hardware and
+library conversion already implements it; the integer fields follow R-9.4 so
+that the document has one integer rule, not two.
 
 **R-9.1** A device MUST NOT use `venc = 0x01` (float16) or `0x02` (int16) when
 the resulting quantisation exceeds its declared self-test `tolerance`, and MUST

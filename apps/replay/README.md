@@ -47,8 +47,8 @@ which is what needed testing.
 Both, checked by the suite in `../../spec/conformance`:
 
 ```
-db5        s1                 CONFORMANT — 22 pass, 0 fail, 0 warn
-pdeeg      sub-G01S01         CONFORMANT — 20 pass, 0 fail, 0 warn
+db5        s1                 CONFORMANT — 26 pass, 0 fail, 0 warn
+pdeeg      sub-G01S01         CONFORMANT — 23 pass, 0 fail, 0 warn
 thingseeg2 sub-01 bandpower   CONFORMANT — 21 pass, 0 fail, 0 warn   (after R-5.5.1)
 thingseeg2 sub-01 evoked      CONFORMANT — 22 pass, 0 fail, 0 warn   (+ R-11.5 margin)
 ```
@@ -184,10 +184,13 @@ python serve.py --capture out/db5-s1 --measure
 ```
 
 Hand-rolled RFC6455, no dependencies, bound to 127.0.0.1 only (R-10.5).
-Capability is the first message on connect, then frames paced at the declared
-stride, with the §10.4 control plane (`status`, `selftest`, `time_echo`) live on
-the same socket. Commands a replay cannot honour — `set_tier`, `set_adaptive` —
-are refused with a stated reason rather than ignored.
+Capability is the first text message on connect. ASE 0.2 sends binary T1
+frames paced at the declared stride, with a session announcement before the
+first frame in each session. The §10.4 control plane (`status`, `selftest`,
+`time_echo`) uses JSON on the same socket. Unsupported selections return
+`unsupported-selection`. The capture directory retains JSONL with a SHA-256
+manifest. Badged higher tiers appear as JSON sample blocks in the archive.
+Use `--origin` to allow a browser origin explicitly.
 
 This exists because the descriptor declares a `ws://localhost` transport, and a
 declared transport that nothing serves is a false claim. `--measure` times the
@@ -319,7 +322,7 @@ a 1 s stride would have arbitrary phase against any stimulus, and a
 time-resolved space is exactly the kind that loses most from that. This margin
 is measured under perfect stimulus alignment and should be read as an upper
 bound for one. It is also why these captures do **not** declare
-`akasara.align.v1`: R-8 wants stimulus lock within 10 ms as a property of the
+`akasara.align.v1`: the profile (§8) wants stimulus lock within 10 ms as a property of the
 *device*, and here it is a property of somebody's preprocessing.
 
 Why the band-power space loses so much is worth stating precisely, because it is
@@ -388,7 +391,7 @@ the same pair, and the interval is over the per-subject difference.
   forearm circumference that makes electrode *spacing* comparable — is from the
   acquisition protocol and the recording itself.
 - **`akasara.align.v1` is not declared, deliberately.** DB5 has cue labels, so
-  the profile looks applicable, but R-8 requires stimulus-lock within 10 ms and
+  the profile looks applicable, but it requires stimulus-lock within 10 ms and
   DB5's `restimulus` is a post-hoc algorithmic relabelling whose error against
   true movement onset is not published. Declaring the profile would be claiming
   a timing accuracy nobody measured. The cues ship as a vendor extension
@@ -474,27 +477,16 @@ python replay.py --root <db5> --subject s1 --out out/db5-s1        # writes raw/
 python replay.py --root <db5> --subject s1 --out out/db5-s1 --no-raw-tiers
 ```
 
-R-3.3.1 says a declared badge must state what the numbers *are*. That splits the
-two datasets, and the split comes from the recordings rather than from the code:
+R-3.3.1 requires a calibrated physical unit for T2. The available raw exports
+depend on which measurements the recordings document.
 
 | | `ase.t2` | `ase.t3` | why |
 | --- | --- | --- | --- |
-| **Ninapro DB5** | yes, `a.u.` | **yes**, `count`, 8-bit, 1 LSB/count | The Myo streams signed 8-bit and Thalmic published no microvolt calibration, so `count` is the only true answer — a plausible `uV` would have been an invention. |
-| **ds007822 PD-EEG** | yes, `a.u.` | **no** | The BIDS sidecar says microvolts and the values run to ~1e9. There is no honest `unit` and no knowable `adc_bits`, so the badge is absent rather than filled in. |
-| **THINGS-EEG2** | **no** | **no** | No T3 for the same reason as the row above, and no T2 either — which is the part worth noticing. T2 is the stream "after fixed, documented filtering", and the last stage that produced these samples is fitted per participant. A whitened stream is not this producer's T2, so it claims neither badge and exports `tiers: ["t1"]` alone. |
+| **Ninapro DB5** | Uncalibrated extension | **Yes**, 8-bit `count`, 1 LSB/count | The Myo streams signed 8-bit counts and Thalmic published no microvolt calibration. |
+| **ds007822 PD-EEG** | Uncalibrated extension | No | The stated microvolt scale conflicts with the recorded values and the native ADC representation is unknown. |
+| **THINGS-EEG2** | No | No | Preprocessing whitens the EEG separately for each participant. |
 
-T2 is written as float32 `.npy` per session plus an index, not JSONL: §10's own
-conclusion is that this tier belongs on a wide link and in a binary container.
-The chain applied is read out of the descriptor, so a descriptor edit changes the
-bytes — and a stage that cannot exist at the sample rate (a 450 Hz lowpass on a
-200 Hz recording) is refused rather than silently clamped. T3 **undoes** the
-normalisation `sources.py` applies for T1, because a T3 stream carrying
-normalised floats is a T2 with the wrong label.
-
-Run against both real datasets, and the table above is what came out rather than
-what was declared. DB5 subject s1 writes `tiers t1, t2, t3`, 568,540 samples ×
-16 channels; the T3 array lands at **min −128, max +127** — the signed 8-bit
-`count` the descriptor claims, arrived at from the recording and not from the
-sidecar — with the T2 array filtered and correlating 0.95 against it. ds007822
-sub-G01S01 writes `tiers t1, t2` and **no T3**, so the refusal in the second row
-is a property of the output and not only of the prose.
+DB5 writes T3 sample blocks into the archive JSONL at the recording's ADC scale.
+The existing per-session `.npy` files and `raw/index.json` are still available
+for array consumers. The uncalibrated filtered arrays are documented under
+`akasara.uncalibrated_t2`. `--no-raw-tiers` produces a T1-only archive.

@@ -29,7 +29,7 @@ not the requirement — read the clause before answering the row.
 | **inspection** | Testable by a third party with the device in hand, but not by the suite. |
 
 Rows marked **declaration** are the ones that carry your name rather than a
-green tick. Twenty of the 49 answerable rows depend on one, wholly or in part,
+green tick. Twenty-three of the 55 answerable rows depend on one, wholly or in part,
 and they are the honest centre of this form.
 
 ## §0 — Relationship to ISO/IEC TS 27571:2026
@@ -43,7 +43,7 @@ and they are the honest centre of this form.
 | Req | Status | What you are asserting | Checked by | Supported | Notes |
 | --- | --- | --- | --- | --- | --- |
 | R-3.1 | MUST | T1 export exists; T1 is what Core conformance requires | suite | | |
-| R-3.2 | MUST | If the device emits recognised events, they are exposed as T0 *alongside* T1, never instead of it | inspection | | |
+| R-3.2 | MUST | If the device emits recognised events, they are exposed as T0 *alongside* T1, never instead of it | suite (alongside, on the capture) / inspection (never instead) | | |
 | R-3.2.1 | MUST | Every T0 event carries `t_mono_ns`, `session_id`, its own `seq`, `event_space`, `code`; `event_space` changes on any recogniser change; `confidence` is a real posterior or is **omitted**, never 1.0 | suite | | |
 | R-3.2.2 | MUST | If the recogniser runs on the exported T1 frames, every event carries `t1_seq` — the frame it decided on — and `duration_ms`; if it does not, `t1_seq` is **absent** rather than approximated | suite | | |
 | R-3.3 | MAY | T2/T3, if offered, are declared as the `ase.t2` / `ase.t3` badges | suite | | |
@@ -58,7 +58,7 @@ and they are the honest centre of this form.
 | R-4.2.1 | MUST | If using `ase.opaque.v1`: `geometry_id` is declared, identical across interchangeable units and different as soon as they are not | suite | | |
 | R-4.2.2 | MUST | Circumferential arrays: `angle_deg` accurate to within half an electrode spacing. (Consumers MUST NOT assume finer.) | declaration | | |
 | R-4.2.3 | MUST | `axial_mm` declared for every channel in `ase.limb.v1` | suite | | |
-| R-4.3 | MUST | `clock` block declares RTC presence, monotonic epoch, and worst-case oscillator drift in ppm | suite | | |
+| R-4.3 | MUST | `clock` block declares RTC presence, monotonic epoch, and worst-case oscillator drift in ppm (`drift_ppm_max` present; `null` if no figure was stated — the `null` is 0.2-draft) | suite | | |
 | R-4.4 | MUST | Every `transport[]` entry states URI, encodings, and `max_sustained_kbps`; at least one can carry the live T1 rate | suite | | |
 
 ## §5 — T1 frames
@@ -71,7 +71,7 @@ and they are the honest centre of this form.
 | R-5.3 | MUST | Sensor-to-host latency documented; frames never reordered; gaps visible as `seq` gaps, never concealed by renumbering | suite (partial) | | |
 | R-5.4 | MUST | `feature_space` changes on **any** change to the producing transform, including an improvement you shipped in a firmware update | declaration | | |
 | R-5.4.1 | MUST | `t1.layout` is `feature-major`, `channel-major` or `opaque`; if not opaque, `dim` is a multiple of `signal.channels` | suite | | |
-| R-5.5 | MUST | No undeclared per-user adaptation of exported T1; if adaptive, `adapt_state` is carried and a non-adaptive mode exists | declaration | | |
+| R-5.5 | MUST | No undeclared per-user adaptation of exported T1; if adaptive, `adapt_state` is carried and a non-adaptive mode exists | suite (adapt_state and the mode, as declared) / declaration (no undeclared adaptation) | | |
 | R-5.5.1 | MUST | Where the adaptation was fitted upstream and cannot be switched off: `adapt_scope` `frozen`, `non_adaptive_mode` false, `adapt_fitted_on` stated, `adapt_state` constant within a session | suite (shape) / declaration (that it really is frozen) | | |
 | R-5.6 | MUST | `quality` is a measured 0..1 aggregate or exactly `signal.channels` values — never classifier confidence; per-kind definitions in Appendix A are normative | suite (shape) / declaration (provenance) | | |
 | R-5.7 | MUST | A self-test runs the **exact production transform** over `ase.selftest.v1` and the descriptor publishes `expected` + `tolerance` | suite | | |
@@ -121,6 +121,7 @@ about §7.*
 | R-9.2 | MUST | Unknown `type` values and trailer bits are skippable; a receiver never desynchronises | inspection | | |
 | R-9.3 | MUST | `.ase` readers verify per-record CRC-32 (ISO-HDLC) and reject failures; verify the trailer digest on full read; report a missing trailer as truncated | inspection | | writer-side only if you do not ship a reader |
 | R-9.4 | MUST | fixed-point `quality_q` and per-channel quality are produced by `floor(v x max + 0.5)` — half away from zero, not the half-to-even some languages default to | inspection | | byte-level; two conformant codecs disagreed here before the clause existed |
+| R-9.4.1 | MUST (0.2-draft) | float16 values are converted in one step from the value you hold, nearest, ties to even; the int16 quantiser and T0 `duration_ms` round to nearest, ties away from zero | inspection | | byte-level; 0.2-draft, N/A when certifying against 0.1 |
 | R-9.5 | MUST | If T0 events go out as ABF: `dim` is 0, `venc` is `0x00`, the fixed 16-byte payload layout is followed, only flag bits 2 and 3 may be set, and an event with no `confidence` uses JSON instead | suite | | N/A if you emit no T0 events, or emit them only as JSON |
 
 ## §10 — Transport bindings
@@ -156,19 +157,21 @@ about §7.*
 
 ## Summary
 
-All 57 requirement identifiers in `ASE-0.1.md` appear above exactly once, plus
-one row for Appendix A.
+All 58 requirement identifiers in `ASE-0.1.md` appear above exactly once, plus
+one row for Appendix A — 59 rows. R-9.4.1 is 0.2-draft (see the
+status note at the head of the specification) and is marked N/A rather than
+failed by a device certifying against 0.1.
 
 | | Count |
 | --- | --- |
-| **Rows you must answer** | **49** |
-| — decided outright by the suite | 18 |
-| — part suite, part declaration | 5 |
-| — your declaration alone | 15 |
-| — third-party inspection, not the suite | 11 |
+| **Rows you must answer** | **55** |
+| — decided outright by the suite | 19 |
+| — part suite, part declaration or inspection | 7 |
+| — your declaration alone | 17 |
+| — third-party inspection, not the suite | 12 |
 | Informational rows, nothing to answer | 4 |
 
-Eighteen green ticks are not a conformance claim. Twenty rows rest wholly or
+Nineteen green ticks are not a conformance claim. Twenty-three rows rest wholly or
 partly on your signature, and that is by design — a specification that could
 mechanically verify a vendor's terms would be a specification that gated on the
 vendor's permission, which is the problem ASE exists to remove.

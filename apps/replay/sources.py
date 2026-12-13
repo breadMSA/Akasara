@@ -244,7 +244,7 @@ class PdEegSource:
             "site": "scalp",
             "side": "bilateral",
             "arrangement": "scattered",
-            "reference": str(self._load().get("ref", "unknown")),
+            "reference": "average" if str(self._load().get("ref", "")).lower() == "average" else "unknown",
             "positions": [{"ch": i, "label": lab} for i, lab in enumerate(labels)],
         }
         bad = [lab for lab in labels if status.get(lab, "good") != "good"]
@@ -382,7 +382,7 @@ class ThingsEeg2Source:
             # Not "unknown" as a shrug: the preprocessed release genuinely does
             # not carry it, and whitening mixes the channels anyway, so any
             # reference named here would describe a stream that no longer exists.
-            "reference": "unknown (not carried by the preprocessed release)",
+            "reference": "unknown",
             "positions": [{"ch": i, "label": lab} for i, lab in enumerate(labels)],
             "akasara.note": "occipital and parietal subset retained by the "
                             "dataset's preprocessing; the other 46 channels of "

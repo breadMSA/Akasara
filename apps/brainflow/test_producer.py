@@ -57,7 +57,8 @@ def capture(kind, seconds=8.0, board="SYNTHETIC_BOARD", **kw):
     scale = producer.full_scale(samples)
     frames = producer.build_frames(samples, stamps, b, scale, "s-test")
     cap = producer.build_capability(
-        b, scale, [{"uri": "loopback://test", "encodings": ["json"],
+        b, scale, [{"uri": "ws://localhost:8765", "encodings": ["abf"],
+                    "live_encoding": "abf", "serialization": "ABF f32",
                     "max_sustained_kbps": 2000}], len(frames))
     prof = producer.PROFILES[kind]
     import tdfeat
@@ -166,16 +167,18 @@ def _():
     cap, _, _ = capture("semg", seconds=6.0)
     assert "t3" not in cap and "ase.t3" not in cap["profiles"], (
         "a T3 badge was claimed without adc_bits or lsb_per_unit (R-3.3.1)")
-    assert "t2" in cap and "ase.t2" in cap["profiles"]
+    assert "t2" not in cap and "ase.t2" not in cap["profiles"]
 
 
 @test("R-3.3.1: the declared T2 chain is clipped to the board's own Nyquist")
 def _():
     """The textbook sEMG band is 20-450 Hz. On a 250 Hz board 450 Hz is above
     Nyquist, so declaring it would describe a filter that cannot exist."""
-    cap, _, _ = capture("semg", seconds=6.0)
-    band = [f for f in cap["t2"]["filters"] if f["kind"] == "bandpass"][0]
-    nyq = cap["signal"]["sample_rate_hz"] / 2
+    import producer
+
+    b = producer.Board("SYNTHETIC_BOARD", producer.SDK.InputParams(), kind="semg")
+    band = next(f for f in b.t2_chain() if f["kind"] == "bandpass")
+    nyq = b.sample_rate_hz / 2
     assert band["hz_high"] < nyq, f"declared {band['hz_high']} Hz against Nyquist {nyq}"
     assert band["hz_low"] == 20.0
 

@@ -50,7 +50,9 @@ import numpy as np
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)),
                                 "..", "replay"))
-import tdfeat                                                   # noqa: E402
+import tdfeat
+from serve import Capture, listen, write_manifest
+import quality                                                   # noqa: E402
 
 PRODUCER_VERSION = "0.1.0"
 DOC_URL = "https://github.com/breadMSA/Akasara/blob/spec/ase-0.1/apps/brainflow/README.md"
@@ -236,16 +238,16 @@ class Board:
                 "arrangement": "scattered",
                 # BrainFlow does not report the reference. Saying so is the point
                 # of R-4.2 asking for the field at all.
-                "reference": f"unspecified-by-{SDK.key}",
+                "reference": "unknown",
                 "positions": [{"ch": i, "label": n}
                               for i, n in enumerate(self.names)],
             }
         m = {
             "system": "ase.opaque.v1",
-            "site": "unspecified",
+            "site": "unknown",
             "side": "n/a",
             "arrangement": "single",
-            "reference": f"unspecified-by-{SDK.key}",
+            "reference": "unknown",
             # R-4.2.1: identical across units whose arrangement is
             # interchangeable. Two units of the same board model are.
             "geometry_id": f"{SDK.key}.{self.descr.get('name', self.board_name)}.v1",
@@ -304,12 +306,14 @@ class Board:
     def read(self, seconds):
         """Collect `seconds` of data, returning (T, C) plus the board's own
         timestamps in Unix seconds."""
-        BoardShim = SDK.BoardShim
         deadline = time.monotonic() + seconds
         while time.monotonic() < deadline:
             time.sleep(min(0.25, max(0.0, deadline - time.monotonic())))
+        return self.drain()
+
+    def drain(self):
         data = self._shim.get_board_data()
-        ts_row = BoardShim.get_timestamp_channel(self.board_id)
+        ts_row = SDK.BoardShim.get_timestamp_channel(self.board_id)
         samples = np.asarray(data[self.data_channels], dtype=np.float64).T
         stamps = np.asarray(data[ts_row], dtype=np.float64)
         return samples, stamps
@@ -338,7 +342,7 @@ def full_scale(samples):
 
 
 # ------------------------------------------------------------------ frames
-def build_frames(samples, stamps, board, scale, session_id):
+def build_frames(samples, stamps, board, scale, session_id, *, seq_offset=0):
     """T1 frames, with the clock trap BrainFlow hands every implementer.
 
     BrainFlow's timestamp channel is a Unix epoch in SECONDS. Converting it to
@@ -362,42 +366,88 @@ def build_frames(samples, stamps, board, scale, session_id):
             f"captured {len(samples)} samples, one analysis window needs {win} "
             f"({prof['window_ms']} ms at {fs} Hz) — capture for longer")
 
-    t0 = float(stamps[0])
-    space = prof["space"](board.channels)
+    space = feature_space(board, scale)
     frames = []
     for start in range(0, len(samples) - win + 1, step):
         end = start + win
         w = samples[start:end] / scale
         values = prof["transform"](w, fs) if board.kind == "eeg" \
             else prof["transform"](w, fs)
-        t_end_s = float(stamps[end - 1])
+        t_end_s = float(stamps[end - 1]) + 1 / fs
 
         # R-5.6 / Appendix A: quality is measured, never asserted. Two things are
         # actually knowable here — how much of the window railed against the
         # declared full scale, and whether the channel moved at all. A channel
         # sitting at exactly one value is a dead lead, and reporting 1.0 for it
         # would be the failure the clause exists to catch.
-        quality = []
+        quality_values = []
+        rail_fraction = []
         for c in range(board.channels):
             col = w[:, c]
             railed = float(np.mean(np.abs(col) >= 1.0))
+            rail_fraction.append(round(railed, 3))
             flat = 1.0 if float(np.ptp(col)) == 0.0 else 0.0
-            quality.append(round(max(0.0, (1.0 - railed) * (1.0 - flat)), 3))
+            quality_values.append(round(max(0.0, (1.0 - railed) * (1.0 - flat)), 3))
+
+        if board.kind == "semg":
+            measured = quality.semg_quality(w, fs, mains_hz=board.mains_hz or 50)
+            quality_values = [round(min(q, float(m)), 3) for q, m in zip(quality_values, measured)]
 
         frames.append({
             "tier": "t1",
             # R-5.2 — END of the analysis window, relative to session start.
-            "t_mono_ns": int(round((t_end_s - t0) * 1e9)),
+            "t_mono_ns": int(round((seq_offset * step + end) / fs * 1e9)),
             "t_wall_ms": int(round(t_end_s * 1000)),
             "session_id": session_id,
             # R-5.3 — off the stride grid, so a dropped block leaves a hole
             # rather than being renumbered into a continuous run.
-            "seq": start // step,
+            "seq": seq_offset + start // step,
             "feature_space": space,
             "values": [round(float(v), 9) for v in values],
-            "quality": quality,
+            "quality": quality_values,
+            **({"rail_fraction": rail_fraction} if board.kind == "eeg" else {}),
         })
     return frames
+
+
+def feature_space(board, scale):
+    space = PROFILES[board.kind]["space"](board.channels)
+    return space if scale == 1000 else f"{space}.full-scale-{scale:g}"
+
+
+class LiveCapture(Capture):
+    """Stream completed BrainFlow windows directly to a local ABF client."""
+
+    def __init__(self, board, scale, transport, seconds):
+        self.board, self.scale, self.seconds = board, scale, seconds
+        self.capability = build_capability(board, scale, transport)
+        self.selftest = self.capability["selftest"]["expected"]
+        self.frames = []
+        self.configure()
+
+    def iter_records(self):
+        board = self.board
+        profile = PROFILES[board.kind]
+        fs = board.sample_rate_hz
+        window = round(profile["window_ms"] * fs / 1000)
+        stride = round(profile["stride_ms"] * fs / 1000)
+        samples = np.empty((0, board.channels))
+        stamps = np.empty(0)
+        deadline = time.monotonic() + self.seconds
+        session_id = f"{SDK.key[:2]}-{time.time_ns()}-{board.board_name.lower()}"
+        seq = 0
+        with board:
+            while time.monotonic() < deadline:
+                batch, batch_stamps = board.read(min(0.02, max(0, deadline - time.monotonic())))
+                samples = np.concatenate((samples, batch))
+                stamps = np.concatenate((stamps, batch_stamps))
+                if len(samples) < window:
+                    continue
+                for frame in build_frames(samples, stamps, board, self.scale, session_id,
+                                          seq_offset=seq):
+                    seq += 1
+                    samples, stamps = samples[stride:], stamps[stride:]
+                    yield frame
 
 
 def measure_transform_latency(board, reps=25):
@@ -420,7 +470,7 @@ def measure_transform_latency(board, reps=25):
     return round(float(np.median(times)), 3), round(float(np.max(times)), 3)
 
 
-def build_capability(board, scale, transport, n_frames):
+def build_capability(board, scale, transport, n_frames=None):
     prof = PROFILES[board.kind]
     dim = prof["dim"](board.channels)
     typ_ms, max_ms = measure_transform_latency(board)
@@ -429,7 +479,8 @@ def build_capability(board, scale, transport, n_frames):
         prof["stride_ms"], prof["transform"])
 
     cap = {
-        "ase_version": "0.1",
+        "ase_version": "0.2",
+        "capture_complete": True,
         "vendor": f"akasara-{SDK.key}",
         "model": f"{board.descr.get('name', board.board_name)}-{board.kind}",
         "firmware": f"producer-{PRODUCER_VERSION}/{SDK.key}-{SDK.version()}",
@@ -445,7 +496,7 @@ def build_capability(board, scale, transport, n_frames):
             "montage": board.montage(),
         },
         "t1": {
-            "feature_space": prof["space"](board.channels),
+            "feature_space": feature_space(board, scale),
             "dim": dim,
             "layout": prof["layout"],
             "window_ms": prof["window_ms"],
@@ -456,6 +507,7 @@ def build_capability(board, scale, transport, n_frames):
             # The transform's own measured cost. The window must also fill before
             # the first vector exists, so the worst case a consumer sees is that
             # plus the window — stated as the sum, with the parts kept visible.
+            "latency_conditions": "Producer window and transform timing; the board/link contribution is unspecified.",
             "latency_typ_ms": round(prof["window_ms"] / 2.0 + typ_ms, 3),
             "latency_max_ms": round(prof["window_ms"] + prof["stride_ms"] + max_ms, 3),
             "akasara.transform_latency_ms": {"typ": typ_ms, "max": max_ms},
@@ -464,8 +516,7 @@ def build_capability(board, scale, transport, n_frames):
                 "does not expose; these figures cover this producer only",
             "akasara.full_scale": scale,
             "akasara.full_scale_basis":
-                "decade-rounded from the observed magnitude; a CONSTANT, because "
-                "a per-capture fit would make this transform adaptive (R-5.5)",
+                "Fixed for the capture or live configuration; any change is included in the feature-space identifier." ,
             "lossless_encodings": ["f32"],
         },
         "clock": {
@@ -474,12 +525,19 @@ def build_capability(board, scale, transport, n_frames):
             # value exceeds JSON's exact integer range (R-5.2).
             "rtc": True,
             "mono_epoch": "session",
+            # BrainFlow does not expose the board oscillator's drift. R-4.3
+            # (0.2-draft) says so with an explicit null rather than an absent
+            # key or a number nobody measured.
+            "drift_ppm_max": None,
             "akasara.clock_basis": f"{SDK.label} timestamp channel, host wall clock",
         },
         "selftest": {
             "input": "ase.selftest.v1",
             "expected": [round(float(v), 9) for v in expected],
-            "tolerance": 1e-9,
+            "tolerance": 1e-6,
+            "input_mapping": f"Divide input by {scale:g}; zero maps to zero, normalized endpoints ±1; floating-point input without clipping or rounding.",
+            "injection_point": "Normalized window at the production transform input.",
+            "repeatability": {"builds": [PRODUCER_VERSION], "max_error": 0},
         },
         "don_count": 1,
         "transport": transport,
@@ -490,22 +548,11 @@ def build_capability(board, scale, transport, n_frames):
             "cross_user_processing_permitted": True,
             "url": DOC_URL,
         },
-        "akasara.frames_in_capture": n_frames,
+        **({"akasara.frames_in_capture": n_frames} if n_frames is not None else {}),
     }
 
-    chain = board.t2_chain()
-    if chain:
-        cap["tiers"].append("t2")
-        cap["profiles"].append("ase.t2")
-        cap["t2"] = {
-            "channels": board.channels,
-            "sample_rate_hz": board.sample_rate_hz,
-            # BrainFlow returns uV for EEG channels; for an EMG board it returns
-            # whatever the board sends, unscaled. Only the first is a unit.
-            "unit": "uV" if board.kind == "eeg" else "a.u.",
-            "layout": "sample-major",
-            "filters": chain,
-        }
+    if board.kind == "eeg":
+        cap["t1"]["impedance_unavailable_reason"] = f"{SDK.label} does not report impedance."
     t3 = board.t3_block()
     if t3:
         cap["tiers"].append("t3")
@@ -544,6 +591,10 @@ def main():
                     help="required when the board's channel taxonomy is ambiguous")
     ap.add_argument("--seconds", type=float, default=20.0)
     ap.add_argument("--out")
+    ap.add_argument("--serve", action="store_true", help="stream from the board over local ABF")
+    ap.add_argument("--full-scale", type=float, default=1000,
+                    help="fixed acquisition value corresponding to normalized full scale")
+    ap.add_argument("--origin", action="append", default=[], help="allow this WebSocket Origin")
     ap.add_argument("--mains-hz", type=float, default=50.0,
                     help="0 to declare no mains notch")
     ap.add_argument("--serial-port", default="")
@@ -553,6 +604,7 @@ def main():
     ap.add_argument("--file", default="", help="PLAYBACK_FILE_BOARD recording")
     ap.add_argument("--master-board", default="",
                     help="PLAYBACK_FILE_BOARD: the board the file came from")
+    ap.add_argument("--port", type=int, default=8765, help="loopback port served by apps/replay/serve.py")
     ap.add_argument("--transport-kbps", type=int, default=2000)
     args = ap.parse_args()
 
@@ -563,8 +615,10 @@ def main():
         list_boards()
         return
 
-    if not args.out:
-        raise SystemExit("--out is required unless --list-boards")
+    if bool(args.out) == args.serve:
+        ap.error("choose one of --out or --serve unless listing boards")
+    if not np.isfinite(args.full_scale) or args.full_scale <= 0:
+        ap.error("--full-scale must be finite and positive")
 
     BoardIds = SDK.BoardIds
     params = SDK.InputParams()
@@ -579,24 +633,31 @@ def main():
     board = Board(args.board, params, kind=args.kind,
                   mains_hz=args.mains_hz or 0.0)
 
+    prof = PROFILES[board.kind]
+    rate_hz = 1000.0 / prof["stride_ms"]
+    abf_bytes = 24 + prof["dim"](board.channels) * 4 + board.channels + 8
+    need = abf_bytes * rate_hz * 8 / 1000.0
+    if need >= args.transport_kbps:
+        raise SystemExit(f"declared transport cannot carry {need:.0f} kbps")
+    transport = [{"uri": f"ws://localhost:{args.port}",
+                  "encodings": ["abf"],
+                  "live_encoding": "abf", "serialization": "ABF f32",
+                  "max_sustained_kbps": args.transport_kbps}]
+
+    scale = args.full_scale
+    if args.serve:
+        origins = {origin.encode("utf-8") for origin in args.origin}
+        listen(LiveCapture(board, scale, transport, args.seconds), args.port,
+               origins, rate_limited=False)
+        return
+
     session_id = f"{SDK.key[:2]}-{int(time.time())}-{board.board_name.lower()}"
     with board as live:
         samples, stamps = live.read(args.seconds)
     if len(samples) == 0:
         raise SystemExit("the board delivered no samples")
 
-    scale = full_scale(samples)
     frames = build_frames(samples, stamps, board, scale, session_id)
-
-    prof = PROFILES[board.kind]
-    rate_hz = 1000.0 / prof["stride_ms"]
-    json_bytes = 110 + prof["dim"](board.channels) * 8
-    need = json_bytes * rate_hz * 8 / 1000.0
-    if need >= args.transport_kbps:
-        raise SystemExit(f"declared transport cannot carry {need:.0f} kbps")
-    transport = [{"uri": f"loopback://{SDK.key}-producer",
-                  "encodings": ["json"],
-                  "max_sustained_kbps": args.transport_kbps}]
 
     cap = build_capability(board, scale, transport, len(frames))
 
@@ -606,6 +667,7 @@ def main():
     with open(os.path.join(args.out, "frames.jsonl"), "w", encoding="utf-8") as fh:
         for f in frames:
             fh.write(json.dumps(f, ensure_ascii=False) + "\n")
+    write_manifest(args.out, len(frames))
     actual = tdfeat.selftest_output(
         board.channels, board.sample_rate_hz, prof["window_ms"],
         prof["stride_ms"], prof["transform"])

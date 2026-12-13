@@ -23,26 +23,39 @@ const FLAG_WALL = 1 << 3;
 
 /* ---- float16, no dependencies ------------------------------------------ */
 
-function f32ToF16(v) {
-  const f = new Float32Array(1);
-  f[0] = v;
-  const x = new Uint32Array(f.buffer)[0];
-  const sign = (x >>> 16) & 0x8000;
-  let exp = (x >>> 23) & 0xff;
-  let man = x & 0x7fffff;
-  if (exp === 0xff) return sign | 0x7c00 | (man ? 0x200 : 0); // Inf / NaN
-  let e = exp - 127 + 15;
-  if (e >= 0x1f) return sign | 0x7c00; // overflow -> Inf
-  if (e <= 0) {
-    if (e < -10) return sign; // underflow -> zero
-    man |= 0x800000;
-    const shift = 14 - e;
-    const half = (man + (1 << (shift - 1))) >>> shift;
-    return sign | half;
-  }
-  const rounded = man + 0x1000;
-  if (rounded & 0x800000) return sign | ((e + 1) << 10); // mantissa carry
-  return sign | (e << 10) | (rounded >>> 13);
+/**
+ * R-9.4.1: one rounding step from the float64 the caller holds, ties to even.
+ * The previous version went float64 -> float32 -> float16 and rounded ties up,
+ * so a value just below a tie came out one LSB high, and exact ties disagreed
+ * with every IEEE conversion (Python's struct "e", numpy, hardware).
+ */
+function f64ToF16(v) {
+  if (Number.isNaN(v)) return 0x7e00;
+  const sign = v < 0 || Object.is(v, -0) ? 0x8000 : 0;
+  const a = Math.abs(v);
+  if (a === Infinity) return sign | 0x7c00;
+  if (a < 2 ** -14) return sign | roundTiesEven(a * 2 ** 24); // subnormal; 1024 carries into the normal range correctly
+  let e = Math.floor(Math.log2(a));
+  if (2 ** e > a) e -= 1;
+  else if (2 ** (e + 1) <= a) e += 1;
+  let m = roundTiesEven(a / 2 ** (e - 10)); // 1024..2048, exact scaling by a power of two
+  if (m === 2048) { m = 1024; e += 1; }
+  if (e > 15) return sign | 0x7c00; // overflow -> Inf
+  return sign | ((e + 15) << 10) | (m - 1024);
+}
+
+function roundTiesEven(q) {
+  const f = Math.floor(q);
+  const d = q - f;
+  return d > 0.5 ? f + 1 : d < 0.5 ? f : f + (f % 2);
+}
+
+/** R-9.4 / R-9.4.1 integer rule: nearest, ties away from zero, computed exactly. */
+export function roundHalfAway(x) {
+  const a = Math.abs(x);
+  const f = Math.floor(a);
+  const r = a - f >= 0.5 ? f + 1 : f;
+  return x < 0 ? -r : r;
 }
 
 function f16ToF32(h) {
@@ -103,12 +116,12 @@ export function encodeT1(frame, opts = {}) {
   if (venc === VENC.f32) {
     for (const v of frame.values) { buf.writeFloatLE(v, off); off += 4; }
   } else if (venc === VENC.f16) {
-    for (const v of frame.values) { buf.writeUInt16LE(f32ToF16(v), off); off += 2; }
+    for (const v of frame.values) { buf.writeUInt16LE(f64ToF16(v), off); off += 2; }
   } else {
     const peak = Math.max(...frame.values.map(Math.abs), Number.MIN_VALUE);
     const scale = peak / 32767;
     for (const v of frame.values) {
-      buf.writeInt16LE(Math.max(-32768, Math.min(32767, Math.round(v / scale))), off);
+      buf.writeInt16LE(Math.max(-32768, Math.min(32767, roundHalfAway(v / scale))), off);
       off += 2;
     }
     buf.writeFloatLE(scale, off); off += 4;
@@ -225,7 +238,7 @@ export function encodeT0(ev, opts = {}) {
   buf.writeUInt16LE(ev.code, off); off += 2;
   buf.writeUInt16LE(Math.round(Math.min(1, Math.max(0, ev.confidence)) * 65535), off); off += 2; // R-9.4
   buf.writeUInt32LE(ev.t1_seq ?? T1_SEQ_ABSENT, off); off += 4;
-  buf.writeUInt32LE(Math.round(ev.duration_ms ?? 0), off); off += 4;
+  buf.writeUInt32LE(roundHalfAway(ev.duration_ms ?? 0), off); off += 4;
   buf.writeUInt32LE(0, off); off += 4;    // reserved
 
   if (flags & FLAG_ANCHOR) {

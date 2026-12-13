@@ -30,18 +30,12 @@ import os
 from collections import defaultdict
 
 import numpy as np
+from serve import read_archive
 
 
 # ------------------------------------------------------------------- loading
 def load_capture(path):
-    with open(os.path.join(path, "capability.json"), encoding="utf-8") as fh:
-        cap = json.load(fh)
-    frames = []
-    with open(os.path.join(path, "frames.jsonl"), encoding="utf-8") as fh:
-        for line in fh:
-            line = line.strip()
-            if line:
-                frames.append(json.loads(line))
+    cap, frames = read_archive(path)
     return cap, [f for f in frames if f.get("tier") == "t1"]
 
 

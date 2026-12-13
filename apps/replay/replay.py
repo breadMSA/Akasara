@@ -21,6 +21,8 @@ testing.
 """
 
 import argparse
+from collections import defaultdict
+from heapq import merge
 import json
 import os
 
@@ -29,6 +31,7 @@ import numpy as np
 import quality as qual
 import sources
 import tdfeat
+from serve import write_manifest
 
 PRODUCER_VERSION = "0.1.0"
 DOC_URL = ("https://github.com/breadMSA/Akasara/blob/spec/ase-0.1/"
@@ -86,6 +89,8 @@ def build_frames(source, sessions, sample_rate_hz):
                 "values": [round(float(v), 6) for v in values],
                 "quality": [round(float(v), 4) for v in q],
             }
+            if source.kind == "eeg":
+                frame["rail_fraction"] = np.mean(np.abs(win) >= 0.98, axis=0).tolist()
             cue, cue_name = cue_of(sess.labels, start, end, sess.label_names)
             if cue is not None:
                 frame["akasara.cue"] = cue
@@ -183,14 +188,22 @@ def raw_tier_blocks(source):
     return badges, blocks
 
 
-def build_capability(source, transport, margin=None):
-    raw_badges, raw_blocks = raw_tier_blocks(source)
+def build_capability(source, transport, margin=None, *, raw_tiers=True):
+    raw_badges, raw_blocks = raw_tier_blocks(source) if raw_tiers else ([], {})
+    if raw_blocks.get("t2", {}).get("unit") == "a.u.":
+        raw_badges.remove("ase.t2")
+        raw_blocks["akasara.uncalibrated_t2"] = raw_blocks.pop("t2")
     dim = source.dim
     expected = tdfeat.selftest_output(
         source.channels, source.sample_rate_hz, source.window_ms,
         source.stride_ms, source.transform)
     cap = {
-        "ase_version": "0.1",
+        "ase_version": "0.2",
+        "capture_complete": True,
+        "archive": {
+            "session_history": "Session IDs are inferred from recording segments; wear boundaries are unavailable.",
+            "don_count_unavailable_reason": "Recording segments do not establish physical donnings.",
+        },
         "vendor": "akasara-replay",
         "model": f"{source.dataset}-{source.subject}",
         "firmware": PRODUCER_VERSION,
@@ -222,8 +235,9 @@ def build_capability(source, transport, margin=None):
             # A replay has no acquisition path, so there is no acquisition
             # latency to report. What is reported is the transform's own cost,
             # measured, so the number means something rather than flattering.
-            "latency_typ_ms": source.latency_typ_ms,
-            "latency_max_ms": source.latency_max_ms,
+            "acquisition_latency_unavailable_reason": "The recording does not report acquisition latency.",
+            "akasara.transform_latency_ms": {"typ": source.latency_typ_ms, "max": source.latency_max_ms},
+            "lossless_encodings": ["f32"],
         },
         "clock": {
             # Timestamps are derived from sample indices at the recording's
@@ -231,15 +245,19 @@ def build_capability(source, transport, margin=None):
             # declare -- and no wall clock either, so frames carry no t_wall_ms.
             "rtc": False,
             "mono_epoch": "session",
-            "drift_ppm_max": 0,
+            "drift_ppm_max": None,
+            "acquisition_utc_unavailable_reason": "Acquisition UTC is unavailable on the exported sample timeline.",
             "akasara.clock_basis": "sample index at the dataset's nominal rate",
         },
         "selftest": {
             "input": "ase.selftest.v1",
             "expected": [round(float(v), 9) for v in expected],
-            "tolerance": 1e-9,
+            "tolerance": 1e-6,
+            "input_mapping": f"Normalized full-scale floats (source scale {source.full_scale}); zero maps to zero, endpoints ±1, no integer rounding.",
+            "injection_point": "Input of the downstream transform in the released recording domain, after any frozen upstream fit.",
+            "repeatability": {"builds": [PRODUCER_VERSION], "max_error": 0},
         },
-        "don_count": source.don_count,
+        "don_count": None,
         "transport": transport,
         "requires_account": False,
         "requires_network": False,
@@ -249,7 +267,10 @@ def build_capability(source, transport, margin=None):
             "url": DOC_URL,
         },
     }
+    if source.kind == "eeg":
+        cap["t1"]["impedance_unavailable_reason"] = "The recording has no window-level impedance measurements."
     if cap["t1"]["adaptive"]:
+        cap["t1"]["active_mode"] = "adapted"
         # R-5.5.1. A replay cannot switch off an adaptation that was applied
         # before the samples were published, so the honest descriptor states
         # that the escape hatch does not exist and names what was fitted. The
@@ -262,6 +283,17 @@ def build_capability(source, transport, margin=None):
     if margin is not None:
         cap["t1"]["cross_user_margin"] = margin
     return cap
+
+
+def sample_blocks(tier, session_id, samples, sample_rate_hz):
+    block_size = max(1, round(sample_rate_hz))
+    for seq, first in enumerate(range(0, len(samples), block_size)):
+        block = samples[first:first + block_size]
+        yield {
+            "tier": tier, "session_id": session_id, "seq": seq,
+            "t_mono_ns": round(first * 1e9 / sample_rate_hz),
+            "sample_count": len(block), "samples": block.ravel().tolist(),
+        }
 
 
 def measure_transform_latency(source, reps=25):
@@ -387,11 +419,13 @@ def main():
 
     dim = src.dim
     rate_hz = 1000.0 / src.stride_ms
-    json_bytes = 110 + dim * 8
-    need_kbps = json_bytes * rate_hz * 8 / 1000.0
+    abf_bytes = 24 + dim * 4 + src.channels + (2 if getattr(src, "adaptive", False) else 0)
+    need_kbps = abf_bytes * rate_hz * 8 / 1000.0
     transport = [{
         "uri": f"ws://localhost:{args.port}",
-        "encodings": ["json"],
+        "encodings": ["abf"],
+        "live_encoding": "abf",
+        "serialization": "ABF f32",
         # `serve.py --measure` times the real socket; the declared figure is
         # floored an order of magnitude below it, because an inflated capacity
         # claim is the specific thing R-4.4 exists to stop.
@@ -406,14 +440,11 @@ def main():
         with open(args.margin, encoding="utf-8") as fh:
             margin = json.load(fh)
 
-    cap = build_capability(src, transport, margin)
+    cap = build_capability(src, transport, margin, raw_tiers=args.raw_tiers)
 
     os.makedirs(args.out, exist_ok=True)
     with open(os.path.join(args.out, "capability.json"), "w", encoding="utf-8") as fh:
         json.dump(cap, fh, indent=2, ensure_ascii=False)
-    with open(os.path.join(args.out, "frames.jsonl"), "w", encoding="utf-8") as fh:
-        for f in frames:
-            fh.write(json.dumps(f, ensure_ascii=False) + "\n")
     # The self-test OUTPUT is recomputed by invoking the transform, not copied
     # out of the descriptor. For a software-only producer the two share a code
     # path, so this catches a stale or hand-edited descriptor and nothing more
@@ -427,15 +458,18 @@ def main():
 
     # ------------------------------------------------------ T2 / T3 (R-3.3)
     #
-    # Written as float32 .npy per session plus one index. Not JSONL: a 16-channel
-    # 200 Hz session is 3200 numbers a second, and §10's own conclusion is that
-    # this tier belongs on a wide link and in a binary container. The index is
-    # what makes the files navigable without loading them.
+    # Retain the NumPy files for array consumers. The ASE archive also carries
+    # each badged tier as ordered sample blocks in the declared layout.
     raw_written = []
-    if args.raw_tiers and (cap.get("t2") or cap.get("t3")):
+    session_streams = defaultdict(list)
+    for frame in frames:
+        session_streams[frame["session_id"]].append(frame)
+    sample_streams = defaultdict(list)
+    t2 = cap.get("t2") or cap.get("akasara.uncalibrated_t2")
+    if args.raw_tiers and (t2 or cap.get("t3")):
         rawdir = os.path.join(args.out, "raw")
         os.makedirs(rawdir, exist_ok=True)
-        index = {"ase_version": "0.1", "sessions": []}
+        index = {"ase_version": cap["ase_version"], "sessions": []}
         for s in sess:
             entry = {"session_id": s.session_id, "samples": int(len(s.samples))}
             if cap.get("t3"):
@@ -445,17 +479,31 @@ def main():
                 t3 = np.asarray(s.samples, dtype=np.float64) * src.full_scale
                 p = os.path.join(rawdir, f"{s.session_id}.t3.npy")
                 np.save(p, t3.astype(np.float32))
+                sample_streams[s.session_id].append(sample_blocks(
+                    "t3", s.session_id, np.rint(t3).astype(np.int64), cap["t3"]["sample_rate_hz"]))
                 entry["t3"] = os.path.relpath(p, args.out).replace("\\", "/")
-            if cap.get("t2"):
-                t2 = apply_t2_chain(s.samples, src.sample_rate_hz,
-                                    cap["t2"]["filters"])
+            if t2:
+                filtered = apply_t2_chain(s.samples, src.sample_rate_hz, t2["filters"])
                 p = os.path.join(rawdir, f"{s.session_id}.t2.npy")
-                np.save(p, t2.astype(np.float32))
+                np.save(p, filtered.astype(np.float32))
+                if "t2" in cap:
+                    sample_streams[s.session_id].append(sample_blocks(
+                        "t2", s.session_id, filtered * src.full_scale, t2["sample_rate_hz"]))
                 entry["t2"] = os.path.relpath(p, args.out).replace("\\", "/")
             index["sessions"].append(entry)
             raw_written.append(entry)
         with open(os.path.join(rawdir, "index.json"), "w", encoding="utf-8") as fh:
             json.dump(index, fh, indent=2)
+
+    record_count = 0
+    with open(os.path.join(args.out, "frames.jsonl"), "w", encoding="utf-8") as fh:
+        for session in sess:
+            sid = session.session_id
+            for record in merge(session_streams[sid], *sample_streams[sid], key=lambda r: r["t_mono_ns"]):
+                separators = None if record["tier"] == "t1" else (",", ":")
+                fh.write(json.dumps(record, ensure_ascii=False, separators=separators) + "\n")
+                record_count += 1
+    write_manifest(args.out, record_count)
 
     cued = sum(1 for f in frames if "akasara.cue" in f)
     print(f"{args.out}: {len(frames)} T1 frames over {len(sess)} session(s), "

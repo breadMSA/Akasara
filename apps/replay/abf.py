@@ -36,6 +36,16 @@ def _fixed(v, maximum):
     return int(math.floor(min(1.0, max(0.0, v)) * maximum + 0.5))
 
 
+def _half_away(x):
+    """R-9.4.1: the int16 quantiser and T0 duration_ms use R-9.4's rule --
+    nearest, ties away from zero -- not Python's round(), which ties to even.
+    Computed exactly (floor(a + 0.5) is wrong for 0.49999999999999994)."""
+    a = abs(x)
+    f = math.floor(a)
+    r = f + 1 if a - f >= 0.5 else f
+    return int(-r if x < 0 else r)
+
+
 def frame_bytes(dim, venc="f32", channels=0, per_channel_quality=False,
                 wall=False, adapt=False, anchor=False):
     n = HEADER_BYTES + dim * WIDTH[VENC[venc]]
@@ -88,7 +98,7 @@ def encode_t1(frame, venc="f32", session_ord=0, adapt_ord=0,
         peak = max((abs(v) for v in values), default=0.0) or 5e-324
         scale = peak / 32767
         out += struct.pack(f"<{dim}h",
-                           *(max(-32768, min(32767, round(v / scale))) for v in values))
+                           *(max(-32768, min(32767, _half_away(v / scale))) for v in values))
         out += struct.pack("<f", scale)
 
     if per_ch:
@@ -130,7 +140,7 @@ def encode_t0(ev, session_ord=0, schedule_ord=0, item_ord=0):
                        ev["seq"], session_ord, ev["t_mono_ns"])
     out += struct.pack("<HHIII", ev["code"], _fixed(float(ev["confidence"]), 65535),
                        T1_SEQ_ABSENT if t1_seq is None else t1_seq,
-                       round(ev.get("duration_ms") or 0), 0)
+                       _half_away(ev.get("duration_ms") or 0), 0)
 
     if flags & FLAG_ANCHOR:
         a = ev["anchor"]

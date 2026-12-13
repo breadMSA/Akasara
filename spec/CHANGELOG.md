@@ -5,6 +5,11 @@ must do may be issued at any time and are listed here. Anything that changes a
 requirement increments the minor version and carries a migration note.
 Requirement identifiers are never reused or renumbered.
 
+## 0.2 — public release note
+
+The R-7.8 family (R-7.8, R-7.8.1) is still a draft and is not part of 0.2;
+their numbers stay unassigned. R-9.4.1 belongs to §9 (ABF rounding) and is in 0.2.
+
 ## 0.1 — 2026-07-27 (draft, unpublished)
 
 First draft. Not yet issued to any implementer, so the changes below are
@@ -489,3 +494,48 @@ Non-normative throughout. No requirement is added, removed, or reworded.
 - **VENDOR-BRIEF stage line and "Why T1 specifically" updated** to match.
 
 Requirement count: 57 -> 57.
+
+## 0.2-draft — 2026-11-17 (private working copy) — what the conformance audit left for the editor
+
+Settles the spec-side questions in `spec/conformance/REPORT.md`. Requirement
+count: 59 -> 60 (R-9.4.1 added).
+
+- **R-3.2.1, erratum.** The clause said a T0 event "MUST carry … `confidence`"
+  and, three lines later, that a device without a posterior "MUST omit the
+  field". Now: `confidence` is carried if and only if the recogniser produces a
+  posterior. The ICS row, the suite and both codecs already read it this way,
+  so no device changes behaviour.
+- **R-4.3, 0.2-draft.** `drift_ppm_max` MUST be present and MAY be `null` where
+  no figure was stated or measured; a consumer then treats drift as unbounded.
+  The suite used to *warn* on a missing figure while the clause said MUST, and
+  two of the three implementations relied on the warning. An absent key now
+  fails R-4.3 (both readings agree an absent key is non-conformant); `null`
+  warns. Migration: a 0.1 device that omitted the key adds it, with its number
+  or `null`.
+- **R-9.4.1 added, 0.2-draft.** float16 conversion is one rounding step, ties
+  to even; the int16 quantiser and T0 `duration_ms` round ties away from zero,
+  as R-9.4 does. The two reference codecs disagreed on all three; abf.mjs also
+  double-rounded float16 through float32. Both codecs now follow the clause and
+  the cross-codec test pins the bytes instead of carrying them as `todo`.
+- **Profiles do not move the Core verdict (suite, R-8.1 / §8).** A failing
+  `akasara.align.v1` is printed beside the Core verdict and exits 3; it no
+  longer makes the run NOT CONFORMANT. No clause text changed: the suite was
+  out of line with R-8.1, not the other way round.
+- **R-6.1 reading kept.** A session id that recurs after another began is a
+  resumed session and fails, on R-5.3's emission-order guarantee.
+- **The BLE-only warning is no longer reported as R-10.6.** It is §10's
+  non-normative bandwidth note; R-10.6 stays inspection.
+- **ICS.** R-3.2 and R-5.5 are now marked part suite, because the suite does
+  fail them on what the capture shows. R-9.4.1 row added. Summary counts
+  recomputed from the table (57 answerable: 19 suite, 7 part, 19 declaration,
+  12 inspection) and `spec/README.md` matched to it.
+
+## 0.2-draft — 2026-08-22 (private working copy) — errata to the 0.1 documents
+
+**Errata to the 0.1 documents, found while recounting.** `ICS.md`'s summary
+table did not add up to its own row count and disagreed with `README.md`: it
+claimed 49 answerable rows against a real 54, and 18 / 15 / 11 for suite /
+declaration / inspection against a real 19 / 18 / 12; `README.md` claimed 53
+answerable rows and "one in part" where five rows are part-suite-part-
+declaration. Both are now computed from the table rather than restated. No
+requirement text was affected.

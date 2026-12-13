@@ -1,0 +1,1227 @@
+{
+  "about": "Expected suite outcome for every vector. `args` are passed to check.mjs relative to this directory. `fails` is the EXACT set of clause ids the suite must report as FAIL: an extra or a missing id fails test/vectors.test.mjs. `violates` is what the vector was built to break; for a single-clause vector it equals `fails`. `pairs_with_good` marks a bad file that is only meaningful against a good descriptor or capture. Regenerate the single-clause vectors with test/make-vectors.mjs.",
+  "vectors": [
+    {
+      "id": "good",
+      "args": [
+        "good.capability.json",
+        "good.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 0,
+      "fails": [],
+      "violates": []
+    },
+    {
+      "id": "good-sessions",
+      "args": [
+        "good-sessions.capability.json",
+        "good-sessions.frames.jsonl"
+      ],
+      "exit": 0,
+      "fails": [],
+      "violates": []
+    },
+    {
+      "id": "align",
+      "args": [
+        "align.capability.json",
+        "align.frames.jsonl"
+      ],
+      "exit": 0,
+      "fails": [],
+      "violates": []
+    },
+    {
+      "id": "honest-update",
+      "args": [
+        "--compare",
+        "good.capability.json",
+        "honest-update.after.capability.json"
+      ],
+      "exit": 0,
+      "fails": [],
+      "violates": []
+    },
+    {
+      "id": "bad-margin-task",
+      "args": [
+        "bad-margin-task.capability.json",
+        "good.frames.jsonl"
+      ],
+      "exit": 0,
+      "fails": [],
+      "violates": [],
+      "note": "Passes on purpose: R-11.5.3 is stated in full, at the wrong operating point and on a selected cue set. Both are warnings, because the clause asks for the setup to be stated, not for it to be the product's."
+    },
+    {
+      "id": "bad-clock-backwards",
+      "args": [
+        "good-sessions.capability.json",
+        "bad-clock-backwards.frames.jsonl"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-5.2"
+      ],
+      "violates": [
+        "R-5.2"
+      ],
+      "single": true
+    },
+    {
+      "id": "bad-clock-quality",
+      "args": [
+        "good.capability.json",
+        "bad-clock-quality.frames.jsonl"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-5.1",
+        "R-5.6"
+      ],
+      "violates": [
+        "R-5.1",
+        "R-5.6"
+      ]
+    },
+    {
+      "id": "bad-t0only",
+      "args": [
+        "bad-t0only.capability.json",
+        "bad-t0only.frames.jsonl"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-3.1",
+        "R-3.2.1",
+        "R-3.2.2",
+        "R-4.1",
+        "R-4.3",
+        "R-5.1",
+        "R-5.7",
+        "R-6.2",
+        "R-7.1",
+        "R-7.3",
+        "R-7.4"
+      ],
+      "violates": [
+        "R-3.1",
+        "R-7.1",
+        "R-7.3",
+        "R-7.4"
+      ],
+      "changed": "R-6.2 added. This descriptor has no don_count. The suite never said so, not even as a warning: the check sat after an early return for captures with no T1 frames. It is now a failure checked on the descriptor (R-6.2 is a MUST). Exit code unchanged. 2026-11-17: R-4.3 added. Its clock block has no drift_ppm_max, which R-4.3 requires; the suite used to warn. Exit code unchanged."
+    },
+    {
+      "id": "bad-unpinned",
+      "args": [
+        "good.capability.json",
+        "bad-unpinned.frames.jsonl"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-5.2",
+        "R-5.3",
+        "R-5.4"
+      ],
+      "violates": [
+        "R-5.4"
+      ]
+    },
+    {
+      "id": "bad-t0-dangling",
+      "args": [
+        "good.capability.json",
+        "bad-t0-dangling.frames.jsonl"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-3.2.2"
+      ],
+      "violates": [
+        "R-3.2.2"
+      ],
+      "single": true
+    },
+    {
+      "id": "bad-t0-uncited",
+      "args": [
+        "good.capability.json",
+        "bad-t0-uncited.frames.jsonl"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-3.2.2"
+      ],
+      "violates": [
+        "R-3.2.2"
+      ],
+      "single": true
+    },
+    {
+      "id": "bad-bandwidth",
+      "args": [
+        "bad-bandwidth.capability.json",
+        "good.frames.jsonl"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-5.1",
+        "R-5.4",
+        "R-5.6",
+        "R-7.2",
+        "§9.1"
+      ],
+      "violates": [
+        "R-7.2"
+      ],
+      "note": "No capture ships for this descriptor, so it is run against good.frames.jsonl; the dim, quality-length and feature-space failures come from that pairing, not from the descriptor's own defect."
+    },
+    {
+      "id": "bad-margin",
+      "args": [
+        "bad-margin.capability.json",
+        "good.frames.jsonl"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-11.5",
+        "R-11.5.1",
+        "R-11.5.2",
+        "R-11.5.3"
+      ],
+      "violates": [
+        "R-11.5",
+        "R-11.5.1",
+        "R-11.5.2",
+        "R-11.5.3"
+      ]
+    },
+    {
+      "id": "bad-margin-pipeline",
+      "args": [
+        "bad-margin-pipeline.capability.json",
+        "good.frames.jsonl"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-11.5.2"
+      ],
+      "violates": [
+        "R-11.5.2"
+      ],
+      "single": true
+    },
+    {
+      "id": "bad-opaque-margin",
+      "args": [
+        "bad-opaque-margin.capability.json",
+        "bad-opaque-margin.frames.jsonl"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-5.4.1",
+        "R-11.5.1",
+        "R-11.5.2",
+        "R-11.5.3"
+      ],
+      "violates": [
+        "R-5.4.1"
+      ]
+    },
+    {
+      "id": "silent-update",
+      "args": [
+        "--compare",
+        "good.capability.json",
+        "silent-update.after.capability.json"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-5.4"
+      ],
+      "violates": [
+        "R-5.4"
+      ],
+      "single": true
+    },
+    {
+      "id": "good-json-live",
+      "args": [
+        "good-json-live.capability.json",
+        "good.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 0,
+      "fails": [],
+      "violates": [],
+      "single": false,
+      "generated": true,
+      "note": "The sampled JSON fits the local IPv6 WebSocket at the native stride."
+    },
+    {
+      "id": "good-json-large-events",
+      "args": [
+        "good-json-large-events.capability.json",
+        "good-json-large-events.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 0,
+      "fails": [],
+      "violates": [],
+      "single": false,
+      "generated": true,
+      "note": "A large UTF-8 extension on T0 does not count toward the T1 payload limit. The T0 pin matches the descriptor."
+    },
+    {
+      "id": "bad-json-utf8",
+      "args": [
+        "bad-json-utf8.capability.json",
+        "bad-json-utf8.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 1,
+      "fails": [
+        "§9.1"
+      ],
+      "violates": [
+        "§9.1"
+      ],
+      "single": true,
+      "generated": true,
+      "note": "T1 fits by character count at 10 Hz but exceeds the limit in UTF-8 octets."
+    },
+    {
+      "id": "bad-event-pin",
+      "args": [
+        "bad-event-pin.capability.json",
+        "good.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-3.2.1"
+      ],
+      "violates": [
+        "R-3.2.1"
+      ],
+      "single": true,
+      "generated": true,
+      "note": "Every event uses the same pin, but it identifies a different recogniser from the descriptor."
+    },
+    {
+      "id": "bad-json-live",
+      "args": [
+        "bad-json-live.capability.json",
+        "good.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 1,
+      "fails": [
+        "§9.1"
+      ],
+      "violates": [
+        "§9.1"
+      ],
+      "single": true,
+      "generated": true,
+      "note": "The nominal USB capacity is ample but JSON alone cannot carry these T1 messages at 40 Hz under §9.1."
+    },
+    {
+      "id": "good-json-border",
+      "args": [
+        "good-json-border.capability.json",
+        "good.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 0,
+      "fails": [],
+      "violates": [],
+      "warns": [
+        "§9.1"
+      ],
+      "single": false,
+      "generated": true,
+      "note": "At 60 ms the observed JSON is just above 30 kbps. Report the unresolved approximate boundary."
+    },
+    {
+      "id": "good-fast-abf",
+      "args": [
+        "good-fast-abf.capability.json",
+        "good.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 0,
+      "fails": [],
+      "violates": [],
+      "single": false,
+      "generated": true,
+      "note": "At 40 Hz these archival JSON records exceed the JSON limit. A declared local ABF transport still fits."
+    },
+    {
+      "id": "bad-placeholder-route",
+      "args": [
+        "bad-placeholder-route.capability.json",
+        "good.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-7.1"
+      ],
+      "violates": [
+        "R-7.1"
+      ],
+      "single": true,
+      "generated": true,
+      "note": "A producer label and a remote URL with localhost in its path are neither of them a local endpoint."
+    },
+    {
+      "id": "bad-cloud-capacity",
+      "args": [
+        "bad-cloud-capacity.capability.json",
+        "good.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-7.2"
+      ],
+      "violates": [
+        "R-7.2"
+      ],
+      "single": true,
+      "generated": true,
+      "note": "Only the cloud transport can sustain the live stream. There is a valid local binding with insufficient capacity."
+    },
+    {
+      "id": "good-narrow-abf",
+      "args": [
+        "good-narrow-abf.capability.json",
+        "good.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 0,
+      "fails": [],
+      "violates": [],
+      "single": false,
+      "generated": true,
+      "note": "With the captured per-channel quality trailer, the declared f16 fits 8 kbps and f32 does not."
+    },
+    {
+      "id": "bad-abf-undeclared-widths",
+      "args": [
+        "bad-abf-undeclared-widths.capability.json",
+        "good.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-9.1"
+      ],
+      "violates": [
+        "R-9.1"
+      ],
+      "single": true,
+      "generated": true,
+      "note": "ABF is offered but the within-tolerance value encodings have not been declared."
+    },
+    {
+      "id": "good-reference-site",
+      "args": [
+        "good-reference-site.capability.json",
+        "good.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 0,
+      "fails": [],
+      "violates": [],
+      "single": false,
+      "generated": true,
+      "note": "The limb site belongs to the registered set and a monopolar reference identifies its site."
+    },
+    {
+      "id": "bad-reference",
+      "args": [
+        "bad-reference.capability.json",
+        "good.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-4.2"
+      ],
+      "violates": [
+        "R-4.2"
+      ],
+      "single": true,
+      "generated": true,
+      "note": "Even an opaque system must supply a reference from the R-4.2 vocabulary."
+    },
+    {
+      "id": "bad-limb-site",
+      "args": [
+        "bad-limb-site.capability.json",
+        "good.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-4.2"
+      ],
+      "violates": [
+        "R-4.2"
+      ],
+      "single": true,
+      "generated": true,
+      "note": "The named site is outside the closed limb-site vocabulary."
+    },
+    {
+      "id": "bad-undeclared-event-code",
+      "args": [
+        "bad-undeclared-event-code.capability.json",
+        "bad-undeclared-event-code.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-3.2",
+        "R-3.2.1"
+      ],
+      "violates": [
+        "R-3.2",
+        "R-3.2.1"
+      ],
+      "single": false,
+      "generated": true,
+      "note": "An undeclared T0 stream also uses an unregistered code. Both defects are observable."
+    },
+    {
+      "id": "notice-only-removal",
+      "args": [
+        "--compare",
+        "good.capability.json",
+        "notice-only-removal.after.capability.json"
+      ],
+      "exit": 0,
+      "fails": [],
+      "violates": [],
+      "warns": [
+        "R-7.5"
+      ],
+      "single": false,
+      "generated": true,
+      "note": "Removing a binding without changing feature space still requires inspection of install-time notice."
+    },
+    {
+      "id": "bad-no-t1-tier",
+      "args": [
+        "bad-no-t1-tier.capability.json",
+        "good.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-3.1"
+      ],
+      "violates": [
+        "R-3.1"
+      ],
+      "single": true,
+      "generated": true,
+      "note": "tiers[] lists t0 only. The t1 block and the T1 frames are still there, so the descriptor is complete and the capture is fine; what fails is that the device does not declare the tier Core requires."
+    },
+    {
+      "id": "bad-t0-unregistered",
+      "args": [
+        "good.capability.json",
+        "bad-t0-unregistered.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-3.2.1"
+      ],
+      "violates": [
+        "R-3.2.1"
+      ],
+      "single": true,
+      "generated": true,
+      "note": "One T0 event carries code 9, which t0.events[] does not register, so its label is unresolvable."
+    },
+    {
+      "id": "bad-t0-saturated",
+      "args": [
+        "bad-t0-saturated.capability.json",
+        "bad-t0-saturated.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-3.2.1"
+      ],
+      "violates": [
+        "R-3.2.1"
+      ],
+      "single": true,
+      "generated": true,
+      "note": "The descriptor says the recogniser has no posterior (t0.confidence false) and every event still reports confidence 1.0. Before this vector the suite only warned."
+    },
+    {
+      "id": "bad-t0-no-duration",
+      "args": [
+        "good.capability.json",
+        "bad-t0-no-duration.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-3.2.2"
+      ],
+      "violates": [
+        "R-3.2.2"
+      ],
+      "single": true,
+      "generated": true,
+      "note": "A derived T0 event cites its frame correctly but carries no duration_ms. Before this vector the suite never looked at duration_ms, so the capture passed."
+    },
+    {
+      "id": "bad-t0-abf-only",
+      "args": [
+        "bad-t0-abf-only.capability.json",
+        "bad-t0-abf-only.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-9.5"
+      ],
+      "violates": [
+        "R-9.5"
+      ],
+      "single": true,
+      "generated": true,
+      "note": "The recogniser has no posterior, so its events correctly omit confidence (R-3.2.1), and every declared transport is ABF-only. §9.5 has no absent representation for confidence, so these events have no conformant route off the device."
+    },
+    {
+      "id": "bad-t2-unbadged",
+      "args": [
+        "bad-t2-unbadged.capability.json",
+        "good.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-3.3"
+      ],
+      "violates": [
+        "R-3.3"
+      ],
+      "single": true,
+      "generated": true,
+      "note": "tiers[] includes t2 and a complete t2 block, but profiles[] does not carry the ase.t2 badge a host discovers it by."
+    },
+    {
+      "id": "good-raw-tiers",
+      "args": [
+        "good-raw-tiers.capability.json",
+        "good.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 0,
+      "fails": [],
+      "violates": [],
+      "single": false,
+      "generated": true,
+      "note": "Counterpart to the R-3.3 / R-3.3.1 vectors: T2 and T3 declared as badges and described in full, on a device with a USB transport."
+    },
+    {
+      "id": "bad-t3-undescribed",
+      "args": [
+        "bad-t3-undescribed.capability.json",
+        "good.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-3.3.1"
+      ],
+      "violates": [
+        "R-3.3.1"
+      ],
+      "single": true,
+      "generated": true,
+      "note": "ase.t3 declared, t3.unit is a bare count, and lsb_per_unit is missing: the samples are numbers of unknown scale."
+    },
+    {
+      "id": "bad-no-t1-documentation",
+      "args": [
+        "bad-no-t1-documentation.capability.json",
+        "good.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-4.1"
+      ],
+      "violates": [
+        "R-4.1"
+      ],
+      "single": true,
+      "generated": true,
+      "note": "t1.documentation is missing, so the descriptor names a feature space nobody can look up."
+    },
+    {
+      "id": "bad-montage-string",
+      "args": [
+        "bad-montage-string.capability.json",
+        "good.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-4.2"
+      ],
+      "violates": [
+        "R-4.2"
+      ],
+      "single": true,
+      "generated": true,
+      "note": "signal.montage is a free string. Two devices described this way are not comparable from their descriptors."
+    },
+    {
+      "id": "good-opaque",
+      "args": [
+        "good-opaque.capability.json",
+        "good.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 0,
+      "fails": [],
+      "violates": [],
+      "single": false,
+      "generated": true,
+      "note": "Counterpart to bad-opaque-no-geometry: ase.opaque.v1 with a geometry_id. Conformant, with the R-4.2 warning that it is not comparable across models."
+    },
+    {
+      "id": "bad-opaque-no-geometry",
+      "args": [
+        "bad-opaque-no-geometry.capability.json",
+        "good.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-4.2.1"
+      ],
+      "violates": [
+        "R-4.2.1"
+      ],
+      "single": true,
+      "generated": true,
+      "note": "ase.opaque.v1 with no geometry_id: not comparable even with another unit of the same model."
+    },
+    {
+      "id": "bad-axial-missing",
+      "args": [
+        "bad-axial-missing.capability.json",
+        "good.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-4.2.3"
+      ],
+      "violates": [
+        "R-4.2.3"
+      ],
+      "single": true,
+      "generated": true,
+      "note": "ch 2 of an ase.limb.v1 montage declares angle_deg but no axial_mm. Before this vector existed the suite reported the omission as R-4.2, so R-4.2.3 could only ever warn."
+    },
+    {
+      "id": "bad-clock-unix-epoch",
+      "args": [
+        "bad-clock-unix-epoch.capability.json",
+        "good.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-4.3"
+      ],
+      "violates": [
+        "R-4.3"
+      ],
+      "single": true,
+      "generated": true,
+      "note": "clock.mono_epoch is \"unix\"; R-4.3 allows boot or session only. The frames themselves keep small boot-relative values, so R-5.2 is not also tripped."
+    },
+    {
+      "id": "bad-drift-missing",
+      "args": [
+        "bad-drift-missing.capability.json",
+        "good.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-4.3"
+      ],
+      "violates": [
+        "R-4.3"
+      ],
+      "single": true,
+      "generated": true,
+      "note": "clock.drift_ppm_max deleted. R-4.3 is a MUST; until 2026-11-17 the suite only warned, so the clause could not fail on it. Under ASE-0.2, null is the honest way to say no figure exists."
+    },
+    {
+      "id": "bad-drift-null",
+      "args": [
+        "bad-drift-null.capability.json",
+        "good.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-4.3"
+      ],
+      "violates": [
+        "R-4.3"
+      ],
+      "single": true,
+      "generated": true,
+      "note": "drift_ppm_max is null in an ase_version 0.1 descriptor. ASE-0.1 R-4.3 requires the worst-case drift in ppm, so only a number passes under 0.1; null is ASE-0.2 and is tested in ase-0.2.test.mjs."
+    },
+    {
+      "id": "bad-transport-unsized",
+      "args": [
+        "bad-transport-unsized.capability.json",
+        "good.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-4.4"
+      ],
+      "violates": [
+        "R-4.4"
+      ],
+      "single": true,
+      "generated": true,
+      "note": "The BLE transport omits max_sustained_kbps. USB still carries the live rate, so R-7.2 holds; the declaration is incomplete."
+    },
+    {
+      "id": "bad-values-short",
+      "args": [
+        "good.capability.json",
+        "bad-values-short.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-5.1"
+      ],
+      "violates": [
+        "R-5.1"
+      ],
+      "single": true,
+      "generated": true,
+      "note": "One T1 frame carries 7 values against a declared dim of 8."
+    },
+    {
+      "id": "bad-latency-undocumented",
+      "args": [
+        "bad-latency-undocumented.capability.json",
+        "good.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-5.3"
+      ],
+      "violates": [
+        "R-5.3"
+      ],
+      "single": true,
+      "generated": true,
+      "note": "t1.latency_max_ms is missing: worst-case sensor-to-host latency is undocumented."
+    },
+    {
+      "id": "bad-seq-renumbered",
+      "args": [
+        "good.capability.json",
+        "bad-seq-renumbered.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-5.3"
+      ],
+      "violates": [
+        "R-5.3"
+      ],
+      "single": true,
+      "generated": true,
+      "note": "Two consecutive T1 frames in one session share a seq, which is renumbering. t_mono_ns still advances, and neither frame is cited by an event."
+    },
+    {
+      "id": "bad-layout-missing",
+      "args": [
+        "bad-layout-missing.capability.json",
+        "good.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-5.4.1"
+      ],
+      "violates": [
+        "R-5.4.1"
+      ],
+      "single": true,
+      "generated": true,
+      "note": "t1.layout is missing, so a consumer cannot tell channels-within-features from features-within-channels."
+    },
+    {
+      "id": "good-frozen",
+      "args": [
+        "good-frozen.capability.json",
+        "good-frozen.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 0,
+      "fails": [],
+      "violates": [],
+      "single": false,
+      "generated": true,
+      "note": "Counterpart to the two R-5.5.1 vectors: a frozen upstream adaptation declared in full, adapt_state constant within each session."
+    },
+    {
+      "id": "bad-frozen-unstated",
+      "args": [
+        "bad-frozen-unstated.capability.json",
+        "bad-frozen-unstated.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-5.5.1"
+      ],
+      "violates": [
+        "R-5.5.1"
+      ],
+      "single": true,
+      "generated": true,
+      "note": "adapt_scope frozen, non_adaptive_mode false, but adapt_fitted_on omitted: a frozen adaptation nobody can read about is an undeclared one."
+    },
+    {
+      "id": "bad-frozen-drifting",
+      "args": [
+        "bad-frozen-drifting.capability.json",
+        "bad-frozen-drifting.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-5.5.1"
+      ],
+      "violates": [
+        "R-5.5.1"
+      ],
+      "single": true,
+      "generated": true,
+      "note": "Declared frozen in full, but adapt_state changes inside session s-a."
+    },
+    {
+      "id": "bad-quality-range",
+      "args": [
+        "good.capability.json",
+        "bad-quality-range.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-5.6"
+      ],
+      "violates": [
+        "R-5.6"
+      ],
+      "single": true,
+      "generated": true,
+      "note": "One channel's quality is 1.2, outside 0..1."
+    },
+    {
+      "id": "bad-selftest-mismatch",
+      "args": [
+        "good.capability.json",
+        "good.frames.jsonl",
+        "bad-selftest-mismatch.selftest-output.json"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-5.7"
+      ],
+      "violates": [
+        "R-5.7"
+      ],
+      "single": true,
+      "generated": true,
+      "note": "The device's own self-test output differs from the expected vector its descriptor publishes by 1e-2 in one dimension, a hundred times the declared tolerance."
+    },
+    {
+      "id": "bad-session-resumed",
+      "args": [
+        "good.capability.json",
+        "bad-session-resumed.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-6.1"
+      ],
+      "violates": [
+        "R-6.1"
+      ],
+      "single": true,
+      "generated": true,
+      "note": "The capture runs session s-a, then s-b, then s-a again: s-a was continued across the re-don that started s-b. Each session's own seq and clock stay monotonic, and the T0 events are dropped so no citation moves."
+    },
+    {
+      "id": "bad-no-don-count",
+      "args": [
+        "bad-no-don-count.capability.json",
+        "good.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-6.2"
+      ],
+      "violates": [
+        "R-6.2"
+      ],
+      "single": true,
+      "generated": true,
+      "note": "don_count is absent from the descriptor. Before this vector the suite only warned, so R-6.2 had no way to turn red."
+    },
+    {
+      "id": "bad-rate-unreachable",
+      "args": [
+        "bad-rate-unreachable.capability.json",
+        "good.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-7.2"
+      ],
+      "violates": [
+        "R-7.2"
+      ],
+      "single": true,
+      "generated": true,
+      "note": "Both transports commit to 5 kbps. The live T1 rate is 20 Hz x dim 8, which needs ~10 kbps as ABF: no declared transport carries it."
+    },
+    {
+      "id": "bad-t0-undeclared",
+      "args": [
+        "bad-t0-undeclared.capability.json",
+        "good.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-3.2"
+      ],
+      "violates": [
+        "R-3.2"
+      ],
+      "single": true,
+      "generated": true,
+      "note": "The capture carries T0 events but tiers[] lists t1 only: events the descriptor does not admit to."
+    },
+    {
+      "id": "bad-adaptive-no-mode",
+      "args": [
+        "bad-adaptive-no-mode.capability.json",
+        "bad-adaptive-no-mode.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-5.5"
+      ],
+      "violates": [
+        "R-5.5"
+      ],
+      "single": true,
+      "generated": true,
+      "note": "Exported T1 is per-user adaptive, frames carry adapt_state, and no non-adaptive mode is offered or frozen scope declared."
+    },
+    {
+      "id": "bad-requires-account",
+      "args": [
+        "bad-requires-account.capability.json",
+        "good.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-7.1"
+      ],
+      "violates": [
+        "R-7.1"
+      ],
+      "single": true,
+      "generated": true,
+      "note": "Declaration recorded, not verified (R-11.2): the descriptor says T1 export requires an account."
+    },
+    {
+      "id": "bad-developer-gate",
+      "args": [
+        "bad-developer-gate.capability.json",
+        "good.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-7.3"
+      ],
+      "violates": [
+        "R-7.3"
+      ],
+      "single": true,
+      "generated": true,
+      "note": "Declaration recorded, not verified (R-11.2): T1 access is gated behind an approved-developer programme."
+    },
+    {
+      "id": "bad-terms-silent",
+      "args": [
+        "bad-terms-silent.capability.json",
+        "good.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-7.4"
+      ],
+      "violates": [
+        "R-7.4"
+      ],
+      "single": true,
+      "generated": true,
+      "note": "Declaration recorded, not verified (R-11.2): the terms block does not say whether cross-user processing is permitted."
+    },
+    {
+      "id": "bad-margin-no-subjects",
+      "args": [
+        "bad-margin-no-subjects.capability.json",
+        "good.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-11.5"
+      ],
+      "violates": [
+        "R-11.5"
+      ],
+      "single": true,
+      "generated": true,
+      "note": "A cross-user margin with its subject count left out. The suite can check only that the margin is stated readably (R-11.2)."
+    },
+    {
+      "id": "bad-margin-no-donnings",
+      "args": [
+        "bad-margin-no-donnings.capability.json",
+        "good.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-11.5.1"
+      ],
+      "violates": [
+        "R-11.5.1"
+      ],
+      "single": true,
+      "generated": true,
+      "note": "A margin stating its enrollment in samples but not in distinct donning sessions."
+    },
+    {
+      "id": "bad-margin-no-cue-selection",
+      "args": [
+        "bad-margin-no-cue-selection.capability.json",
+        "good.frames.jsonl",
+        "good.selftest-output.json"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-11.5.3"
+      ],
+      "violates": [
+        "R-11.5.3"
+      ],
+      "single": true,
+      "generated": true,
+      "note": "A margin whose task omits how the cue set was chosen."
+    },
+    {
+      "id": "bad-update-drops-transport",
+      "args": [
+        "--compare",
+        "good.capability.json",
+        "bad-update-drops-transport.after.capability.json"
+      ],
+      "exit": 0,
+      "fails": [],
+      "violates": [],
+      "warns": [
+        "R-7.5"
+      ],
+      "single": false,
+      "generated": true,
+      "note": "The honest update, except that it also removes the BLE transport. The suite cannot see whether a notice was shown at install; it can see what was removed (R-11.2)."
+    },
+    {
+      "id": "bad-align-timing",
+      "args": [
+        "align.capability.json",
+        "bad-align-timing.frames.jsonl"
+      ],
+      "exit": 3,
+      "fails": [
+        "akasara.align.v1"
+      ],
+      "violates": [
+        "akasara.align.v1"
+      ],
+      "single": true,
+      "generated": true,
+      "note": "The align vector with one anchor's stimulus-lock error at 25 ms, past the profile's 10 ms target. Not a clause: the profile's own requirement, reported under the profile id."
+    },
+    {
+      "id": "bad-refit-window",
+      "args": [
+        "--compare",
+        "good.capability.json",
+        "bad-refit-window.after.capability.json"
+      ],
+      "exit": 1,
+      "fails": [
+        "R-7.5.1"
+      ],
+      "violates": [
+        "R-7.5.1"
+      ],
+      "warns": [
+        "R-7.5"
+      ],
+      "single": true,
+      "generated": true,
+      "note": "The honest update with previous_feature_space removed: the transform changed and was re-pinned, but the old space is not declared obtainable."
+    }
+  ]
+}

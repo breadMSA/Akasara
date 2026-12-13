@@ -1,0 +1,1145 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://akasara.dev/spec/0.2/capability.schema.json",
+  "title": "ASE-0.2 capability descriptor",
+  "type": "object",
+  "required": [
+    "ase_version",
+    "vendor",
+    "model",
+    "firmware",
+    "tiers",
+    "signal",
+    "clock",
+    "transport",
+    "t1",
+    "selftest",
+    "don_count",
+    "requires_account",
+    "requires_network",
+    "developer_gate",
+    "terms"
+  ],
+  "additionalProperties": true,
+  "properties": {
+    "ase_version": {
+      "const": "0.2"
+    },
+    "vendor": {
+      "type": "string",
+      "minLength": 1
+    },
+    "model": {
+      "type": "string",
+      "minLength": 1
+    },
+    "firmware": {
+      "type": "string",
+      "minLength": 1
+    },
+    "tiers": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "enum": [
+          "t0",
+          "t1",
+          "t2",
+          "t3"
+        ]
+      },
+      "contains": {
+        "const": "t1"
+      }
+    },
+    "profiles": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "signal": {
+      "type": "object",
+      "required": [
+        "kind",
+        "channels",
+        "montage",
+        "sample_rate_hz"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "semg",
+            "eeg",
+            "ecog",
+            "spike",
+            "eog",
+            "imu",
+            "mixed",
+            "other",
+            "eye",
+            "face"
+          ]
+        },
+        "channels": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "sample_rate_hz": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "montage": {
+          "type": "object",
+          "required": [
+            "system",
+            "site",
+            "side",
+            "arrangement",
+            "reference"
+          ],
+          "properties": {
+            "system": {
+              "enum": [
+                "ase.eeg.1020.v1",
+                "ase.limb.v1",
+                "ase.face.v1",
+                "ase.opaque.v1"
+              ]
+            },
+            "site": {
+              "type": "string",
+              "minLength": 1
+            },
+            "side": {
+              "enum": [
+                "left",
+                "right",
+                "midline",
+                "bilateral",
+                "n/a"
+              ]
+            },
+            "arrangement": {
+              "enum": [
+                "circumferential",
+                "linear",
+                "grid",
+                "scattered",
+                "single"
+              ]
+            },
+            "reference": {
+              "pattern": "^(?:monopolar-\\S+|differential-adjacent|differential-pair|average|laplacian|device-body-frame|unknown)$"
+            },
+            "geometry_id": {
+              "type": "string",
+              "description": "R-4.2.1 — required for ase.opaque.v1: identical across units whose arrangement is interchangeable"
+            },
+            "positions": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "ch"
+                ],
+                "properties": {
+                  "ch": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "label": {
+                    "type": "string",
+                    "description": "ase.eeg.1020.v1"
+                  },
+                  "muscle": {
+                    "type": "string",
+                    "description": "ase.face.v1"
+                  },
+                  "angle_deg": {
+                    "type": "number",
+                    "minimum": 0,
+                    "exclusiveMaximum": 360,
+                    "description": "ase.limb.v1"
+                  },
+                  "axial_mm": {
+                    "type": "number",
+                    "description": "ase.limb.v1"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "t1": {
+      "type": "object",
+      "required": [
+        "feature_space",
+        "dim",
+        "window_ms",
+        "stride_ms",
+        "producer",
+        "documentation",
+        "layout"
+      ],
+      "properties": {
+        "feature_space": {
+          "type": "string",
+          "minLength": 3
+        },
+        "dim": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "window_ms": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "stride_ms": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "producer": {
+          "enum": [
+            "dsp",
+            "model"
+          ]
+        },
+        "adaptive": {
+          "type": "boolean",
+          "default": false
+        },
+        "non_adaptive_mode": {
+          "type": "boolean"
+        },
+        "adapt_scope": {
+          "enum": [
+            "frozen"
+          ],
+          "description": "R-5.5.1 — present only when the per-user adaptation was fitted once, upstream of the exported values, and cannot be switched off. Requires non_adaptive_mode false and adapt_fitted_on."
+        },
+        "adapt_fitted_on": {
+          "type": "string",
+          "minLength": 10,
+          "description": "R-5.5.1 — what was fitted, and on whose data."
+        },
+        "documentation": {
+          "type": "string",
+          "minLength": 1
+        },
+        "latency_typ_ms": {
+          "type": "number",
+          "minimum": 0
+        },
+        "latency_max_ms": {
+          "type": "number",
+          "minimum": 0
+        },
+        "lossless_encodings": {
+          "type": "array",
+          "description": "R-9.1 — value encodings that stay within selftest tolerance",
+          "items": {
+            "enum": [
+              "f32",
+              "f16",
+              "i16"
+            ]
+          }
+        },
+        "cross_user_margin": {
+          "type": "object",
+          "description": "R-11.5 — optional. If a cross-user feature-space margin is claimed at all, it is only readable alongside the task it was measured on, the number of independent subjects, and the unit the interval was resampled over.",
+          "required": [
+            "margin",
+            "ci_low",
+            "ci_high",
+            "task",
+            "subjects",
+            "bootstrap_unit"
+          ],
+          "properties": {
+            "margin": {
+              "type": "number",
+              "description": "mean score of the declared feature space minus its own channel-mean reduction"
+            },
+            "ci_low": {
+              "type": "number"
+            },
+            "ci_high": {
+              "type": "number"
+            },
+            "task": {
+              "type": "string",
+              "minLength": 3
+            },
+            "subjects": {
+              "type": "integer",
+              "minimum": 2,
+              "description": "independent subjects, not pairs"
+            },
+            "bootstrap_unit": {
+              "enum": [
+                "subject",
+                "pair",
+                "session",
+                "trial"
+              ],
+              "description": "the unit resampled; 'pair' is not independent when subjects recur across pairs"
+            },
+            "enrollment_samples": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "R-11.5.1"
+            },
+            "enrollment_donnings": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "R-11.5.1 — distinct donning sessions, not samples"
+            },
+            "enrollment_is_shipped": {
+              "type": "boolean",
+              "description": "R-11.5.1 — whether this is the enrollment the product ships with"
+            },
+            "pipeline": {
+              "type": "string",
+              "minLength": 3,
+              "description": "R-11.5.2 — the transform from exported frames to retrieval score, identical in both arms"
+            },
+            "pipeline_scales_with_dim": {
+              "type": "boolean",
+              "description": "R-11.5.2 — whether any fitted step's parameter count scales with the feature dimension"
+            },
+            "margin_without_dim_scaled_step": {
+              "type": "number",
+              "description": "R-11.5.2 — required when pipeline_scales_with_dim is true"
+            },
+            "task_cardinality": {
+              "type": "integer",
+              "minimum": 2,
+              "description": "R-11.5.3 — candidates per decision; the same space read -0.017 at 2 and +0.003 at 100 on THINGS-EEG2"
+            },
+            "task_trial_depth": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "R-11.5.3 — repetitions averaged into each exported frame the task scores"
+            },
+            "task_cue_selection": {
+              "type": "string",
+              "minLength": 3,
+              "description": "R-11.5.3 — how the cue set was chosen; 'none' if no data was used to choose it"
+            },
+            "task_matches_product": {
+              "type": "boolean",
+              "description": "R-11.5.3 — whether cardinality and depth are the ones the product operates at"
+            }
+          }
+        },
+        "layout": {
+          "enum": [
+            "feature-major",
+            "channel-major",
+            "opaque"
+          ]
+        },
+        "active_mode": {
+          "enum": [
+            "adapted",
+            "non-adaptive"
+          ]
+        },
+        "latency_conditions": {
+          "type": "string",
+          "minLength": 1
+        },
+        "acquisition_latency_unavailable_reason": {
+          "type": "string",
+          "minLength": 1
+        },
+        "impedance_unavailable_reason": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "adaptive"
+            ],
+            "properties": {
+              "adaptive": {
+                "const": true
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "active_mode"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "adapt_scope"
+            ],
+            "properties": {
+              "adapt_scope": {
+                "const": "frozen"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "active_mode": {
+                "const": "adapted"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "acquisition_latency_unavailable_reason"
+            ]
+          },
+          "then": {
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "latency_typ_ms"
+                  ]
+                },
+                {
+                  "required": [
+                    "latency_max_ms"
+                  ]
+                }
+              ]
+            }
+          },
+          "else": {
+            "required": [
+              "latency_typ_ms",
+              "latency_max_ms",
+              "latency_conditions"
+            ]
+          }
+        }
+      ]
+    },
+    "t0": {
+      "type": "object",
+      "required": [
+        "event_space",
+        "events",
+        "documentation"
+      ],
+      "description": "R-3.2.1 — required when tiers[] includes t0",
+      "properties": {
+        "event_space": {
+          "type": "string",
+          "minLength": 3
+        },
+        "events": {
+          "type": "array",
+          "minItems": 1,
+          "description": "the code -> label registry, sent once per session instead of per event",
+          "items": {
+            "type": "object",
+            "required": [
+              "code",
+              "label"
+            ],
+            "properties": {
+              "code": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 65535
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        "derived_from_t1": {
+          "type": "boolean",
+          "description": "R-3.2.2 — true when the recogniser runs on the exported feature space, in which case events carry t1_seq"
+        },
+        "confidence": {
+          "type": "boolean",
+          "default": true,
+          "description": "R-3.2.1 — false for a recogniser with no posterior; such a device cannot use the ABF encoding for events (R-9.5)"
+        },
+        "documentation": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "t2": {
+      "type": "object",
+      "required": [
+        "channels",
+        "sample_rate_hz",
+        "unit",
+        "layout",
+        "filters"
+      ],
+      "description": "R-3.3.1 — required when profiles[] includes ase.t2",
+      "properties": {
+        "channels": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "sample_rate_hz": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "unit": {
+          "enum": [
+            "V",
+            "mV",
+            "uV",
+            "nV",
+            "g",
+            "m/s^2",
+            "deg/s",
+            "rad/s",
+            "T",
+            "fT"
+          ]
+        },
+        "layout": {
+          "enum": [
+            "channel-major",
+            "sample-major"
+          ]
+        },
+        "filters": {
+          "type": "array",
+          "description": "the fixed stages, in the order applied; an empty array is a claim that none are",
+          "items": {
+            "type": "object",
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "enum": [
+                  "highpass",
+                  "lowpass",
+                  "bandpass",
+                  "bandstop",
+                  "notch",
+                  "decimate",
+                  "detrend",
+                  "car",
+                  "none",
+                  "coefficients"
+                ]
+              },
+              "hz": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "hz_low": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "hz_high": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "order": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "q": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "bandwidth_hz": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "factor": {
+                "type": "integer",
+                "minimum": 2
+              },
+              "a": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "number"
+                }
+              },
+              "b": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "number"
+                }
+              }
+            },
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "kind": {
+                      "enum": [
+                        "highpass",
+                        "lowpass"
+                      ]
+                    }
+                  }
+                },
+                "then": {
+                  "required": [
+                    "hz"
+                  ]
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "kind": {
+                      "enum": [
+                        "bandpass",
+                        "bandstop"
+                      ]
+                    }
+                  }
+                },
+                "then": {
+                  "required": [
+                    "hz_low",
+                    "hz_high"
+                  ]
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "kind": {
+                      "enum": [
+                        "notch"
+                      ]
+                    }
+                  }
+                },
+                "then": {
+                  "required": [
+                    "hz"
+                  ]
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "kind": {
+                      "enum": [
+                        "detrend"
+                      ]
+                    }
+                  }
+                },
+                "then": {
+                  "required": [
+                    "order"
+                  ]
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "kind": {
+                      "enum": [
+                        "decimate"
+                      ]
+                    }
+                  }
+                },
+                "then": {
+                  "required": [
+                    "factor"
+                  ]
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "kind": {
+                      "enum": [
+                        "coefficients"
+                      ]
+                    }
+                  }
+                },
+                "then": {
+                  "required": [
+                    "a",
+                    "b"
+                  ]
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "kind": {
+                      "const": "notch"
+                    }
+                  }
+                },
+                "then": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "q"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "bandwidth_hz"
+                      ]
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    "t3": {
+      "type": "object",
+      "required": [
+        "channels",
+        "sample_rate_hz",
+        "unit",
+        "layout",
+        "adc_bits",
+        "lsb_per_unit"
+      ],
+      "description": "R-3.3.1 — required when profiles[] includes ase.t3",
+      "properties": {
+        "channels": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "sample_rate_hz": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "unit": {
+          "enum": [
+            "V",
+            "mV",
+            "uV",
+            "nV",
+            "g",
+            "m/s^2",
+            "deg/s",
+            "rad/s",
+            "T",
+            "fT",
+            "count"
+          ]
+        },
+        "layout": {
+          "enum": [
+            "channel-major",
+            "sample-major"
+          ]
+        },
+        "adc_bits": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 32
+        },
+        "lsb_per_unit": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "ADC counts per one of unit; the number that makes 'count' interpretable"
+        }
+      }
+    },
+    "clock": {
+      "type": "object",
+      "required": [
+        "rtc",
+        "mono_epoch",
+        "drift_ppm_max"
+      ],
+      "description": "A null drift bound is unbounded under R-4.3.",
+      "properties": {
+        "rtc": {
+          "type": "boolean"
+        },
+        "mono_epoch": {
+          "enum": [
+            "boot",
+            "session"
+          ]
+        },
+        "drift_ppm_max": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "acquisition_utc_unavailable_reason": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "selftest": {
+      "type": "object",
+      "required": [
+        "input",
+        "expected",
+        "tolerance",
+        "input_mapping",
+        "injection_point",
+        "repeatability"
+      ],
+      "description": "R-5.7 — production T1 transform over ase.selftest.v1, last window ending at or before 2.000 s",
+      "properties": {
+        "input": {
+          "const": "ase.selftest.v1"
+        },
+        "expected": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "number"
+          }
+        },
+        "tolerance": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "input_mapping": {
+          "type": "string",
+          "minLength": 1
+        },
+        "injection_point": {
+          "type": "string",
+          "minLength": 1
+        },
+        "repeatability": {
+          "type": "object",
+          "required": [
+            "builds",
+            "max_error"
+          ],
+          "properties": {
+            "builds": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "max_error": {
+              "type": "number",
+              "minimum": 0
+            }
+          }
+        }
+      }
+    },
+    "previous_feature_space": {
+      "type": "string",
+      "description": "R-7.5.1 — feature space still obtainable after a change; required on any firmware that changed t1.feature_space"
+    },
+    "don_count": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "transport": {
+      "type": "array",
+      "minItems": 1,
+      "description": "R-4.4",
+      "items": {
+        "type": "object",
+        "required": [
+          "uri",
+          "encodings",
+          "max_sustained_kbps"
+        ],
+        "properties": {
+          "uri": {
+            "type": "string",
+            "minLength": 1
+          },
+          "encodings": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "enum": [
+                "json",
+                "abf"
+              ]
+            }
+          },
+          "max_sustained_kbps": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "phy": {
+            "type": "string",
+            "description": "BLE only: 1M | 2M | coded"
+          },
+          "live_encoding": {
+            "enum": [
+              "json",
+              "abf"
+            ]
+          },
+          "serialization": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "requires_account": {
+      "type": "boolean"
+    },
+    "requires_network": {
+      "type": "boolean"
+    },
+    "developer_gate": {
+      "type": "boolean",
+      "description": "R-7.3 — true if T1 access is limited to an approved-developer programme; conformance requires false"
+    },
+    "terms": {
+      "type": "object",
+      "properties": {
+        "cross_user_processing_permitted": {
+          "type": "boolean",
+          "description": "R-7.4"
+        },
+        "url": {
+          "type": "string"
+        }
+      }
+    },
+    "capture_complete": {
+      "type": "boolean"
+    },
+    "archive": {
+      "type": "object",
+      "required": [
+        "session_history"
+      ],
+      "properties": {
+        "session_history": {
+          "type": "string",
+          "minLength": 1
+        },
+        "don_count_unavailable_reason": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "anyOf": [
+          {
+            "required": [
+              "t2"
+            ]
+          },
+          {
+            "required": [
+              "tiers"
+            ],
+            "properties": {
+              "tiers": {
+                "contains": {
+                  "const": "t2"
+                }
+              }
+            }
+          },
+          {
+            "required": [
+              "profiles"
+            ],
+            "properties": {
+              "profiles": {
+                "contains": {
+                  "const": "ase.t2"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "then": {
+        "allOf": [
+          {
+            "required": [
+              "t2"
+            ]
+          },
+          {
+            "required": [
+              "tiers"
+            ],
+            "properties": {
+              "tiers": {
+                "contains": {
+                  "const": "t2"
+                }
+              }
+            }
+          },
+          {
+            "required": [
+              "profiles"
+            ],
+            "properties": {
+              "profiles": {
+                "contains": {
+                  "const": "ase.t2"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "if": {
+        "anyOf": [
+          {
+            "required": [
+              "t3"
+            ]
+          },
+          {
+            "required": [
+              "tiers"
+            ],
+            "properties": {
+              "tiers": {
+                "contains": {
+                  "const": "t3"
+                }
+              }
+            }
+          },
+          {
+            "required": [
+              "profiles"
+            ],
+            "properties": {
+              "profiles": {
+                "contains": {
+                  "const": "ase.t3"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "then": {
+        "allOf": [
+          {
+            "required": [
+              "t3"
+            ]
+          },
+          {
+            "required": [
+              "tiers"
+            ],
+            "properties": {
+              "tiers": {
+                "contains": {
+                  "const": "t3"
+                }
+              }
+            }
+          },
+          {
+            "required": [
+              "profiles"
+            ],
+            "properties": {
+              "profiles": {
+                "contains": {
+                  "const": "ase.t3"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "transport": {
+            "contains": {
+              "properties": {
+                "encodings": {
+                  "contains": {
+                    "const": "abf"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "t1": {
+            "required": [
+              "lossless_encodings"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "don_count": {
+            "const": null
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "archive"
+        ],
+        "properties": {
+          "archive": {
+            "required": [
+              "don_count_unavailable_reason"
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

@@ -512,7 +512,8 @@ const NOMINAL_RATE = { imu: 60, sim: 100 };
 function buildCapability(state) {
   const fs = NOMINAL_RATE[state.sourceKind];
   return {
-    ase_version: "0.1",
+    ase_version: "0.2",
+    capture_complete: true,
     vendor: "akasara",
     model: state.sourceKind === "sim" ? "gate-web-sim" : "gate-web-imu",
     firmware: BUILD,
@@ -544,6 +545,7 @@ function buildCapability(state) {
       producer: "dsp",
       adaptive: false,
       documentation: "https://github.com/breadMSA/Akasara/blob/main/apps/gate/README.md",
+      latency_conditions: "Browser analysis window and stride at nominal rate",
       latency_typ_ms: WINDOW_MS / 2,
       latency_max_ms: WINDOW_MS + STRIDE_MS,
       lossless_encodings: ["f32"],
@@ -565,13 +567,17 @@ function buildCapability(state) {
     clock: {
       rtc: true,
       mono_epoch: "session",
-      // Left undeclared on purpose: this build has not measured the host clock's
-      // drift, and R-4.3 would rather have a warning than a number nobody took.
+      // This build has not measured the host clock's drift. R-4.3 (0.2-draft)
+      // says so with an explicit null: a warning, not a number nobody took.
+      drift_ppm_max: null,
     },
     selftest: {
       input: "ase.selftest.v1",
       expected: runSelftest(fs),
       tolerance: 1e-6,
+      input_mapping: "Normalized full scale: zero maps to zero, endpoints ±1, clipped, no integer rounding.",
+      injection_point: "Input window of t1Transform, after normalization.",
+      repeatability: { builds: [BUILD], max_error: 0 },
     },
     don_count: state.donCount,
     transport: transportList(state),
@@ -597,7 +603,7 @@ function transportList(state) {
     max_sustained_kbps: 100000,
   }];
   if (state.bridgeUri) {
-    list.unshift({ uri: state.bridgeUri, encodings: ["json"], max_sustained_kbps: 1000 });
+    list.unshift({ uri: state.bridgeUri, encodings: ["json"], live_encoding: "json", serialization: "compact UTF-8 JSON", max_sustained_kbps: 1000 });
   }
   return list;
 }
@@ -612,6 +618,7 @@ function transportList(state) {
 function capabilityUnderGrant(state, g) {
   const cap = buildCapability(state);
   if (!g.fields.t_wall_ms) cap.clock = { ...cap.clock, rtc: false };
+  if (state.frames?.length > g.max_frames - g.released) cap.capture_complete = false;
   return cap;
 }
 
@@ -818,6 +825,7 @@ function syncExportButtons() {
  */
 function applyGrant(frames, g) {
   const allowance = Math.max(0, g.max_frames - g.released);
+  if (allowance === 0) return [];
   const sliced = frames.slice(-allowance);
 
   /* A grant releases the LAST n records, and the cut can land between a T0 event
@@ -1308,13 +1316,23 @@ async function exportBundle() {
   if (!g) return;
   const frames = applyGrant(state.frames, g);
   const body = {
-    ase_version: "0.1",
+    ase_version: "0.2",
     released_at: new Date().toISOString(),
     grant: { id: g.id, peer: g.peer, purpose: g.purpose, expires_at: g.expires_at },
     capability: capabilityUnderGrant(state, g),
     selftest_output: state.lastSelftest ?? runSelftest(NOMINAL_RATE[state.sourceKind]),
     frames,
   };
+  const members = {
+    "capability.json": JSON.stringify(body.capability, null, 2),
+    "frames.jsonl": frames.map(frame => JSON.stringify(frame)).join("\n") + (frames.length ? "\n" : ""),
+  };
+  const sha256 = {};
+  for (const [name, contents] of Object.entries(members)) {
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(contents));
+    sha256[name] = Array.from(new Uint8Array(digest), value => value.toString(16).padStart(2, "0")).join("");
+  }
+  body.archive = { members, manifest: { record_count: frames.length, complete: body.capability.capture_complete, sha256 } };
   body.provenance = await signBundle(body);
   download(`ase-bundle-${g.id}.json`, JSON.stringify(body, null, 2), "application/json");
   release(g, "bundle", frames.length);
@@ -1327,7 +1345,7 @@ async function exportBundle() {
  * the moment the grant stops being live — revocation has to bite mid-stream or
  * it is decoration.
  */
-const bridge = { sock: null, grantId: null, sent: 0 };
+const bridge = { sock: null, grantId: null, sent: 0, t0Subscribed: true };
 
 const streamActive = () => bridge.sock && bridge.sock.readyState === 1;
 
@@ -1344,6 +1362,7 @@ function toggleStream() {
   bridge.sock = sock;
   bridge.grantId = g.id;
   bridge.sent = 0;
+  bridge.t0Subscribed = true;
   setStreamState("connecting…");
   $("btn-stream").textContent = "Stop streaming";
 
@@ -1380,6 +1399,7 @@ function stopStream(reason) {
 }
 
 function pushToBridge(frame) {
+  if (frame.tier === "t0" && !bridge.t0Subscribed) return;
   const g = grants.find((x) => x.id === bridge.grantId);
   if (!g) return stopStream("grant no longer exists");
   if (!grantLive(g)) return stopStream(`grant ${grantStatus(g)}`);
@@ -1395,44 +1415,44 @@ function pushToBridge(frame) {
 /* §10.4 control plane. Answered by the source, relayed by the bridge. */
 function handleControl(msg) {
   const c = msg.cmd ?? {};
+  const selection = () => ({
+    tier: "t1", encoding: "json", adaptive: false,
+    t0_subscribed: bridge.t0Subscribed, first_seq: state.lastSeq + 1,
+  });
+  const unsupported = { error_code: "unsupported-selection" };
   let reply;
   switch (c.cmd) {
     case "status":
-      reply = {
-        don_count: state.donCount,
-        session_id: state.sessionId,
-        session_ord: state.donCount,
-        tier: "t1",
-        encoding: "json",
-      };
+      reply = { ...selection(), don_count: state.donCount,
+        session_id: state.sessionId, session_ord: state.donCount };
       break;
     case "selftest":
-      reply = runSelftest(NOMINAL_RATE[state.sourceKind]);
-      state.lastSelftest = reply;
+      state.lastSelftest = runSelftest(NOMINAL_RATE[state.sourceKind]);
+      reply = { input: "ase.selftest.v1", values: state.lastSelftest };
       break;
     case "time_echo":
-      reply = { token: c.token, t_mono_ns: Math.round(performance.now() * 1e6) };
+      reply = { token: c.token, t_mono_ns: Math.max(0, Math.round((performance.now() - state.sessionStart) * 1e6)) };
       break;
     case "set_tier":
-      /* T1 and T0 are both always on: R-3.2 forbids offering the events as a
-       * substitute for the frames, and a set_tier that could switch T1 off would
-       * be exactly that switch. So the only honest answer to "t0" is that it is
-       * already flowing, not that it has been selected. */
-      reply = c.tier === "t1" || c.tier === "t0"
-        ? { ok: true, tiers: ["t1", "t0"], note: "both tiers stream unconditionally; T0 is never a substitute for T1 (R-3.2)" }
-        : { ok: false, reason: `this source exports t1 and t0, not ${c.tier}` };
+      reply = c.tier === "t1" ? selection() : unsupported;
       break;
     case "set_encoding":
-      reply = c.venc === "f32" ? { ok: true, venc: "f32" } : { ok: false, reason: "this source encodes f32 over JSON only" };
+      reply = c.venc === "f32" ? selection() : unsupported;
       break;
     case "set_adaptive":
-      reply = c.on === false
-        ? { ok: true, adaptive: false }
-        : { ok: false, reason: "this transform has no adaptive mode to enter" };
+      reply = c.on === false ? selection() : unsupported;
+      break;
+    case "subscribe_t0":
+      if (typeof c.on !== "boolean") reply = { error_code: "invalid-request" };
+      else {
+        bridge.t0Subscribed = c.on;
+        reply = selection();
+      }
       break;
     default:
-      reply = { error: `unknown command ${c.cmd}` };
+      reply = { error_code: "unknown-command" };
   }
+  reply.id = c.id;
   bridge.sock.send(JSON.stringify({ type: "control_reply", id: msg.id, reply }));
   logEvent("control", { cmd: c.cmd ?? "?" });
 }
@@ -1465,7 +1485,9 @@ function verify() {
     `clock declared: rtc=${cap.clock.rtc}, mono epoch ${cap.clock.mono_epoch}`
   );
   if (cap.clock.drift_ppm_max === undefined) {
-    add(null, "R-4.3", "clock.drift_ppm_max not declared; hosts must assume the worst");
+    add(false, "R-4.3", "clock.drift_ppm_max absent; state a number, or null if none was stated or measured (0.2-draft)");
+  } else if (cap.clock.drift_ppm_max === null) {
+    add(null, "R-4.3", "clock.drift_ppm_max is null: no figure stated, hosts must treat drift as unbounded");
   }
 
   const rate = 1000 / cap.t1.stride_ms;

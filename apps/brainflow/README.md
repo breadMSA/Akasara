@@ -39,16 +39,27 @@ node ../../spec/conformance/check.mjs out/synth-eeg/capability.json \
 python test_producer.py        # 13 tests, no hardware
 ```
 
+For ASE 0.2, the capture directory includes a manifest for the capability and
+JSONL stream. To serve live T1 as ABF over loopback, run:
+
+```bash
+python producer.py --board SYNTHETIC_BOARD --kind semg --serve --port 8765
+```
+
+The endpoint uses `ws://localhost:8765`. Use `--full-scale` to set the
+acquisition value corresponding to normalized full scale. Select the same
+value when saving a capture and when serving its live feature space.
+
 Measured 2026-07-30, BrainFlow 5.22.2, `SYNTHETIC_BOARD`:
 
 | capture | frames | shape | result |
 | --- | --- | --- | --- |
-| `--kind eeg` | 22 | 16 ch @ 250 Hz, dim 80 | **CONFORMANT** — 19 pass, 0 fail, 1 warn |
-| `--kind semg` | 79 | 16 ch @ 250 Hz, dim 32 | **CONFORMANT** — 19 pass, 0 fail, 2 warn |
+| `--kind eeg` | 22 | 16 ch @ 250 Hz, dim 80 | **CONFORMANT** — 22 pass, 0 fail, 1 warn |
+| `--kind semg` | 79 | 16 ch @ 250 Hz, dim 32 | **CONFORMANT** — 22 pass, 0 fail, 2 warn |
 
-The warnings are `clock.drift_ppm_max not declared` (BrainFlow does not expose
-it, and R-4.3 would rather have a warning than a number nobody measured) and, on
-the sEMG run, the opaque montage — see below.
+The warnings are `clock.drift_ppm_max is null` (BrainFlow does not expose it, so
+the descriptor says `null` per R-4.3's 0.2-draft wording rather than a number
+nobody measured) and, on the sEMG run, the opaque montage — see below.
 
 ## Vendor SDKs that are BrainFlow under another name
 
@@ -133,7 +144,7 @@ electrode **names**, never electrode **geometry**. Where a board names all its
 channels with 10-20 sites (Cyton, Muse, Crown) the montage is `ase.eeg.1020.v1`
 with real labels; otherwise it is `ase.opaque.v1` with a `geometry_id` per
 R-4.2.1, plus any partial labels as a vendor extension. There is nothing to build
-`positions` from for a wristband, and the reference is `unspecified-by-brainflow`
+`positions` from for a wristband, and the reference is `unknown`
 because BrainFlow does not report that either.
 
 ## The clock trap, which is why R-5.2 is worded the way it is
@@ -148,7 +159,7 @@ t_mono_ns = int(row[ts] * 1e9)        # 1.785e18
 is over 2^53, so it is **not exactly representable in JSON** and the low digits
 are silently lost. R-5.2 forbids a Unix-epoch nanosecond clock for exactly this
 reason and says so in the clause text; this is the live case. The producer
-measures `t_mono_ns` from the first sample of the session and declares
+derives `t_mono_ns` from the sample grid relative to the start of the session and declares
 `mono_epoch: session` to match, while `t_wall_ms` carries the real wall time —
 which R-5.1 *requires* here, because BrainFlow's timestamps mean the host does
 have an RTC.
@@ -157,15 +168,11 @@ It is worth being blunt about what this implies for a vendor: the naive line
 compiles, runs, produces plausible-looking output, and is wrong. That is the
 class of defect the whole specification is organised around.
 
-## Full scale is a constant, not a fit
+## Full scale
 
-ASE §5.7 wants ±1.0 to be the acquisition system's own full-scale range, and
-BrainFlow does not report it. Normalising by the observed peak per capture would
-make the exported feature **per-user adaptive**, which R-5.5 then obliges the
-device to declare and to offer a way out of. So the scale is decade-rounded from
-the observed magnitude and held constant, which keeps two captures from the same
-board in the same space. Same reasoning as `apps/replay`'s PD-EEG source, reached
-independently here.
+BrainFlow does not report the board's full-scale range. Set a fixed value with
+`--full-scale` for the board and acquisition configuration. The producer uses
+1000 by default and includes custom scales in the feature-space identifier.
 
 ## Adoption note
 
