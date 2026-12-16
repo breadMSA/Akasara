@@ -171,6 +171,19 @@ closer to compliant than one that keeps the signal and ships it to its own
 cloud. §7.7 states explicitly that nothing here makes the vendor a controller or
 processor of what the user does after export.
 
+The tempting reply, exporting only conclusions (T0) because conclusions reveal
+less, does not settle the privacy question; it moves it. Two preprints measured
+it. In Padhya (arXiv:2612.08884, December 2026), a stream of discrete commands
+identified 5.21% of wearers from a single trial, but 56.12% after 64 commands
+(chance 8.1%), and 30.70% across sessions a median of 71 days apart; the
+author's on-device equalisation left 43.60% and 23.78%. The leak came from each
+wearer's pattern of decoder errors. Xu and Gong (arXiv:2612.16291, December
+2026) found continuous decoder scores much harder to link across days than band
+power (same-person pairing AUC 0.529 against 0.710 on OpenBMI). Lower tiers
+link less per trial, but accumulation brings the linkage back. What protects the
+user is where the data goes and on whose instruction, and that holds at every
+tier.
+
 **Objection 2 — "T1 lets a competitor clone our gesture recognition."** Partly
 true, and it should be said plainly rather than waved off. T1 features do let a
 third party train a classifier. What they do not give away is the classifier

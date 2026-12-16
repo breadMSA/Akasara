@@ -526,6 +526,10 @@ count: 59 -> 60 (R-9.4.1 added).
   `akasara.align.v1` is printed beside the Core verdict and exits 3; it no
   longer makes the run NOT CONFORMANT. No clause text changed: the suite was
   out of line with R-8.1, not the other way round.
+- **§3 Objection 1, non-normative (2026-12-16).** One paragraph added: exporting
+  only T0 does not avoid the privacy question, because a command stream
+  identifies its wearer once enough commands accumulate (arXiv:2612.08884,
+  arXiv:2612.16291). No requirement text changed.
 - **R-6.1 reading kept.** A session id that recurs after another began is a
   resumed session and fails, on R-5.3's emission-order guarantee.
 - **The BLE-only warning is no longer reported as R-10.6.** It is §10's
