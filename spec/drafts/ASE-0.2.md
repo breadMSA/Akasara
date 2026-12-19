@@ -148,6 +148,14 @@ exactly as to a gesture event — offered alongside T1, never instead of it — 
 R-3.2.2's `t1_seq` is what makes a decoded sentence falsifiable rather than
 something the user must take on faith.
 
+Exporting only text also does not take the output outside neural-data law. No
+enacted statute names decoded text. But the Council of Europe guidelines on
+neurosciences adopted in November 2026 (last public draft: "all personal data
+derived from the brain or nervous system of an individual") and Chile's
+constitution ("la información proveniente de ella") are worded broadly enough to
+cover it, and the California and Montana definitions exclude only data inferred
+from non-neural information.
+
 ### 1.2 What this costs a vendor, and the three real objections
 
 Non-normative, and written for the person who has to approve this internally.
@@ -165,8 +173,12 @@ opposite is the more defensible reading, and it is worth putting in front of
 counsel rather than assuming. ASE requires export to a **local** interface at
 **user** request. The vendor does not collect, transmit, or store anything new;
 the data leaves to the user's own machine on the user's instruction. Enacted
-neural-data and data-portability law (CA, CO, CT, MT; EU Data Act) is already
-moving toward obliging exactly this. A vendor that exports locally on request is
+neural-data and data-portability law (CA, CO, CT, DE, MT, VT; EU Data Act) gives
+the user rights of consent, access, a copy and deletion. Whether those rights
+reach derived features or decoded text is not settled: recital 15 of the EU Data
+Act excludes information inferred or derived from product data, and California's
+bill to bar the sale of sensitive data (AB 1542) was vetoed in September 2026.
+Local export at the user's request is consistent with all of them. A vendor that exports locally on request is
 closer to compliant than one that keeps the signal and ships it to its own
 cloud. §7.7 states explicitly that nothing here makes the vendor a controller or
 processor of what the user does after export.
@@ -889,8 +901,8 @@ Minimum sufficient wording, which a vendor may paste into its terms:
 
 > Non-normative: R-7.4 is the clause that decides whether an interoperability
 > layer between people can legally exist. Read the enacted neural-data statutes
-> (CA, CO, CT, MT; EU Data Act portability): they establish user ownership and
-> portability of the data, and none of them, as of this draft, addresses
+> (CA, CO, CT, DE, MT, VT; EU Data Act portability): they give the user rights of
+> consent, access, a copy and deletion, and none of them, as of this draft, addresses
 > cross-user joint processing. That silence is currently filled by terms of
 > service. R-7.4 fills it the other way.
 
